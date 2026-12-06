@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NotFoundDots } from '@/components/GLEffects';
 
 export const metadata: Metadata = { title: 'Page not found — Lived' };
 
 export default function NotFound() {
   return (
     <main className="nf">
+      <NotFoundDots />
       <h1 className="nf-code">
         <span className="nf-four">4</span>
         <span className="nf-four nf-zero">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { HeroDots } from './GLEffects';
 import { type Mode, progress, shortDate } from './time';
 
 /** Current time after mount (avoids a server/client mismatch), refreshed each 30 s. */
@@ -171,6 +172,7 @@ export function HeroPhone() {
           <span>{date}</span>
         </p>
         <div className="hs-grid">
+          <div className="hs-dots">
           <svg viewBox={`0 0 ${cols * pitch} ${rows * pitch}`} aria-hidden="true" overflow="visible">
             <defs>
               <filter id="hs-glow" x="-200%" y="-200%" width="500%" height="500%">
@@ -197,6 +199,8 @@ export function HeroPhone() {
               />
             ) : null}
           </svg>
+          <HeroDots cols={cols} total={p.total} passed={passed} />
+          </div>
           <p className="hs-foot">
             {now ? (
               <>

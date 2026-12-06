@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { ANDROID, APPLE, TopBar } from '@/components/Brand';
+import { DotField } from '@/components/GLEffects';
 
 export const metadata: Metadata = {
   title: 'Releases — Lived',
@@ -68,6 +69,7 @@ export default async function Releases() {
   const latest = releases.find((r) => !r.prerelease);
   return (
     <div className="rel-page">
+      <DotField />
       <TopBar page="releases" />
       <main className="rel">
         <header className="rel-head">

@@ -1,9 +1,11 @@
 import { ANDROID, ANDROID_URL, APPLE, TopBar } from '@/components/Brand';
+import { DotField } from '@/components/GLEffects';
 import { HeroPhone } from '@/components/Live';
 
 export default function Home() {
   return (
     <div className="page">
+      <DotField />
       <TopBar />
 
       <main className="main">

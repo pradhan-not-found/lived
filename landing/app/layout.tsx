@@ -7,7 +7,7 @@ const sans = Instrument_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--
 export const metadata: Metadata = {
   title: 'Lived — Every dot is a day you lived',
   description: 'See your day, month, year and life as dots. Lock Screen and Home Screen widgets, live to the minute.',
-  metadataBase: new URL(process.env.SITE_URL ?? 'https://pradhan-not-found.github.io/lived/'),
+  metadataBase: new URL(process.env.SITE_URL ?? 'https://lived.flori.art'),
   openGraph: { title: 'Lived — Every dot is a day you lived', description: 'See your day, month, year and life as dots.' },
 };
 

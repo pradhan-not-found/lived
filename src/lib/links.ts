@@ -6,7 +6,7 @@ const REPO = 'https://github.com/pradhan-not-found/lived';
 
 export const LINKS = {
   feedback: `${REPO}/issues/new`,
-  website: 'https://pradhan-not-found.github.io/lived/',
+  website: 'https://lived.flori.art',
   x: 'https://x.com/',
   instagram: 'https://instagram.com/',
   terms: `${REPO}/blob/main/TERMS.md`,
