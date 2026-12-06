@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -119,9 +118,3 @@ jobs:
             dist/lived-${{ steps.out.outputs.version }}.apk
             dist/SHA256SUMS.txt
 
-      # Rebuild the website so its Releases page lists this version.
-      - name: Refresh website
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main --repo ${{ github.repository }}
