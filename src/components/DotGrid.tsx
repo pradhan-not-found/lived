@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, type PointerEvent, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { font } from '@/lib/theme';
 import type { Mode } from '@/lib/time';
 
-const ACircle = Animated.createAnimatedComponent(Circle);
 
 /** Fixed columns read best for the small views; big views fill the space. */
 const FIXED_COLS: Partial<Record<Mode, number>> = { day: 6, month: 7 };
@@ -73,12 +72,6 @@ export function DotGrid({
     return { cols, rows, pitch, r, ox, oy, pos, done, left };
   }, [box, total, passed, mode]);
 
-  // The live dot breathes between half and full strength.
-  const pulse = useSharedValue(1);
-  useEffect(() => {
-    pulse.value = withRepeat(withTiming(0.3, { duration: 1200, easing: Easing.inOut(Easing.quad) }), -1, true);
-  }, [pulse]);
-  const liveProps = useAnimatedProps(() => ({ opacity: pulse.value }));
 
   // Touch, drag or hover over a dot to see what it stands for. After a tap
   // the tooltip stays up for a moment, then fades.
@@ -137,20 +130,7 @@ export function DotGrid({
         <Svg width={box.w} height={box.h} pointerEvents="none">
           <Path d={g.left} fill={rest} />
           <Path d={g.done} fill={ink} />
-          {live ? (
-            <>
-              {/* Today: a solid dot with a soft glow that breathes. */}
-              <Defs>
-                <RadialGradient id="dg-glow" cx="50%" cy="50%" r="50%">
-                  <Stop offset="0" stopColor={ink} stopOpacity={0.55} />
-                  <Stop offset="0.45" stopColor={ink} stopOpacity={0.22} />
-                  <Stop offset="1" stopColor={ink} stopOpacity={0} />
-                </RadialGradient>
-              </Defs>
-              <ACircle cx={live.x} cy={live.y} r={g.r * 2.6} fill="url(#dg-glow)" animatedProps={liveProps} />
-              <Circle cx={live.x} cy={live.y} r={g.r} fill={ink} />
-            </>
-          ) : null}
+          {live ? <Circle cx={live.x} cy={live.y} r={g.r} fill={ink} /> : null}
           {hit ? <Circle cx={hit.x} cy={hit.y} r={g.r + Math.max(2, g.pitch * 0.12)} fill="none" stroke={ink} strokeWidth={Math.max(1.5, g.pitch * 0.06)} /> : null}
         </Svg>
       ) : null}

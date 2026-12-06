@@ -42,6 +42,22 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # The tag sets the version: v1.2.3 becomes version 1.2.3 and versionCode 10203,
+      # so every release installs as an update over the previous one.
+      - name: Set version from tag
+        if: github.ref_type == 'tag'
+        run: |
+          node -e '
+            const fs = require("fs");
+            const v = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+            const [a, b, c] = v.split(".").map(Number);
+            const j = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            j.expo.version = v;
+            j.expo.android.versionCode = a * 10000 + b * 100 + c;
+            fs.writeFileSync("app.json", JSON.stringify(j, null, 2));
+            console.log("version", v, "versionCode", j.expo.android.versionCode);
+          '
+
       - name: Generate native project
         run: npx expo prebuild --platform android --no-install
 

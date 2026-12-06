@@ -174,11 +174,6 @@ export function HeroPhone() {
         <div className="hs-grid">
           <div className="hs-dots">
           <svg viewBox={`0 0 ${cols * pitch} ${rows * pitch}`} aria-hidden="true" overflow="visible">
-            <defs>
-              <filter id="hs-glow" x="-200%" y="-200%" width="500%" height="500%">
-                <feGaussianBlur stdDeviation="2.4" />
-              </filter>
-            </defs>
             {Array.from({ length: p.total }, (_, i) => (
               <circle
                 key={i}
@@ -188,16 +183,6 @@ export function HeroPhone() {
                 fill={i <= passed ? '#fff' : '#262628'}
               />
             ))}
-            {passed >= 0 && passed < p.total ? (
-              <circle
-                className="hs-halo"
-                cx={(passed % cols) * pitch + pitch / 2}
-                cy={Math.floor(passed / cols) * pitch + pitch / 2}
-                r={5.2}
-                fill="#fff"
-                filter="url(#hs-glow)"
-              />
-            ) : null}
           </svg>
           <HeroDots cols={cols} total={p.total} passed={passed} />
           </div>

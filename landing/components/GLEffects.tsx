@@ -85,7 +85,7 @@ export function DotField() {
 }
 
 /**
- * The hero phone's year grid. Today's dot glows, dots swell under the cursor,
+ * The hero phone's year grid. Dots swell under the cursor,
  * and a soft ripple leaves today every few seconds.
  */
 export function HeroDots({ cols, total, passed }: { cols: number; total: number; passed: number }) {
@@ -99,7 +99,7 @@ export function HeroDots({ cols, total, passed }: { cols: number; total: number;
     if (!dots) return;
     const still = reducedMotion();
     const rows = Math.ceil(total / cols);
-    const data = new Float32Array((total + 1) * STRIDE);
+    const data = new Float32Array(total * STRIDE);
     let cell = 0, pad = 0, raf = 0;
     let tx = -1e5, ty = -1e5, mx = -1e5, my = -1e5;
     const ripples: { x: number; y: number; t: number }[] = [];
@@ -148,10 +148,7 @@ export function HeroDots({ cols, total, passed }: { cols: number; total: number;
           put(data, i, x, y, size, v, v, v + 0.004, 1);
         }
       }
-      const [hx, hy] = at(passed);
-      const breathe = still ? 0.7 : 0.35 + 0.6 * (0.5 + 0.5 * Math.sin((t / 2.4) * Math.PI * 2));
-      put(data, total, hx, hy, cell * 2.9, 1, 1, 1, breathe, 1);
-      dots.draw(data, total + 1);
+      dots.draw(data, total);
       if (!still) raf = requestAnimationFrame(frame);
     };
 

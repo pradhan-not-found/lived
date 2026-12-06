@@ -44,8 +44,6 @@ h1 { font-size: calc(var(--row) / 5.66); line-height: 1.06; white-space: nowrap;
 .hs-top span { font-weight: 500; color: rgba(255, 255, 255, 0.92); }
 .hs-grid { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); width: 60%; }
 .hs-grid svg { display: block; width: 100%; height: auto; }
-.hs-halo { animation: halo 2.4s ease-in-out infinite; }
-@keyframes halo { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.95; } }
 .hs-foot { margin-top: calc(26 * var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(9 * var(--u)); font-size: calc(13 * var(--u)); line-height: 1; letter-spacing: -0.005em; font-variant-numeric: tabular-nums; }
 .hs-foot span { font-weight: 500; color: rgba(255, 255, 255, 0.5); }
 .hs-foot i { width: calc(3 * var(--u)); height: calc(3 * var(--u)); border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
@@ -121,7 +119,7 @@ h1 { font-size: calc(var(--row) / 5.66); line-height: 1.06; white-space: nowrap;
   .dl { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dots .live, .hs-halo, .copy > *, .stage { animation: none; }
+  .dots .live, .copy > *, .stage { animation: none; }
 }
 
 /* Top bar nav */
