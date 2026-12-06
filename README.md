@@ -1,15 +1,17 @@
 <p align="center">
-  <img src=".github/logo.png" width="96" height="96" alt="Lived">
+  <img src=".github/banner.png" alt="Lived — Every dot is a day you lived." width="100%">
 </p>
 
-<h1 align="center">Lived</h1>
-
-<p align="center">Every dot is a day you lived.</p>
+<p align="center">
+  <img src=".github/logo.png" width="56" height="56" alt="">
+  <br>
+  <b>Lived</b> · Every dot is a day you lived.
+</p>
 
 <p align="center">
-  <a href="https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk"><b>Download for Android</b></a>
-  &nbsp;·&nbsp; iPhone coming soon
-  &nbsp;·&nbsp; <a href="https://pradhan-not-found.github.io/lived/">Website</a>
+  <a href="https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk"><img alt="Download for Android" src="https://img.shields.io/badge/Download-Android-0b0b0f?style=for-the-badge&logo=android&logoColor=white"></a>
+  <img alt="iPhone coming soon" src="https://img.shields.io/badge/iPhone-Coming%20soon-e5e5ea?style=for-the-badge&logo=apple&logoColor=8b8b93&labelColor=f2f2f2">
+  <a href="https://github.com/pradhan-not-found/lived/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/pradhan-not-found/lived?style=for-the-badge&color=5DB5EC&label=Release"></a>
 </p>
 
 ---

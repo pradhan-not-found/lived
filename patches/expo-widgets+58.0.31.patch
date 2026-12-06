@@ -1,0 +1,16 @@
+diff --git a/node_modules/expo-widgets/layout-registry.metro.config.js b/node_modules/expo-widgets/layout-registry.metro.config.js
+index 8b3e1c7..138faa0 100644
+--- a/node_modules/expo-widgets/layout-registry.metro.config.js
++++ b/node_modules/expo-widgets/layout-registry.metro.config.js
+@@ -33,4 +33,11 @@ config.resolver = {
+   },
+ };
+ 
++// The registry bundle is evaluated in Node, so it needs Metro's module system
++// (`__d` / `__r`) even though the widget bundle config clears all polyfills.
++config.serializer = {
++  ...config.serializer,
++  getPolyfills: () => [require.resolve('metro-runtime/src/polyfills/require.js', { paths: [require.resolve('metro/package.json', { paths: [require.resolve('expo/package.json')] })] })],
++};
++
+ module.exports = config;

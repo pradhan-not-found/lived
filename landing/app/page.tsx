@@ -61,9 +61,7 @@ export default function Home() {
       <main className="main">
         <section className="copy">
           <h1>
-            Every dot{' '}
-            <br />
-            is a day{' '}
+            Every dot is a day{' '}
             <br />
             you lived.
           </h1>
