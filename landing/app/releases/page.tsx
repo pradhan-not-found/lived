@@ -67,16 +67,19 @@ export default async function Releases() {
           <p className="cl-empty">The first release is on its way.</p>
         ) : (
           <ol className="cl">
-            {releases.map((r) => {
+            {releases.map((r, index) => {
               const { title, paras } = parse(r.body, r.version);
               return (
                 <li key={r.tag} id={r.tag} className="cl-item">
                   <div className="cl-meta">
-                    <span className="cl-pill">
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={ANDROID} /></svg>
-                      {r.version}
+                    <span className="cl-tags">
+                      <span className="cl-pill">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d={ANDROID} /></svg>
+                        {r.version}
+                      </span>
+                      {index === 0 ? <span className="cl-latest">Latest</span> : null}
                     </span>
-                    <time dateTime={r.published}>{fmtDate(r.published)}</time>
+                    {r.published ? <time dateTime={r.published}>{fmtDate(r.published)}</time> : null}
                   </div>
                   <article className="cl-body">
                     <h2>{title}</h2>

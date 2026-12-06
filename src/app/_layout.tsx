@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { UpdateSheet } from '@/components/UpdateSheet';
 import { useSettings } from '@/lib/store';
 import { usePalette } from '@/lib/theme';
 import { syncWidgets } from '@/lib/widgets';
@@ -34,6 +35,7 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
       </Stack>
+      <UpdateSheet ready={hydrated} />
     </GestureHandlerRootView>
   );
 }

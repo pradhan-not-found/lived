@@ -29,7 +29,7 @@ ${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
 ## Releases
 
-${releases.map((r) => `### ${r.version} (${day(r.published)})\n\n${clean(r.body)}`).join('\n\n')}
+${releases.map((r) => `### ${r.version}${r.published ? ` (${day(r.published)})` : ''}\n\n${clean(r.body)}`).join('\n\n')}
 `;
   return new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }

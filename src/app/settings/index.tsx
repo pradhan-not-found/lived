@@ -1,3 +1,4 @@
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -27,8 +28,8 @@ export default function Settings() {
   const c = usePalette();
   const { birth, lifespan, appearance, haptics, showHeader, set } = useSettings();
   const born = parseBirth(birth);
-  const version = Constants.expoConfig?.version ?? '1.0.0';
-  const build = Constants.expoConfig?.android?.versionCode;
+  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '1.0.0';
+  const build = Application.nativeBuildVersion ?? Constants.expoConfig?.android?.versionCode;
 
   return (
     <Sheet title="Settings">

@@ -5,15 +5,46 @@ const API = 'https://api.github.com/repos/pradhan-not-found/lived/releases';
 
 export type ReleaseInfo = { tag: string; version: string; published: string; body: string; size?: number };
 
-/** Every published release, newest first, read when the site is built. */
+/** Newest first: compares "1.0.10" above "1.0.9". */
+const byVersion = (a: ReleaseInfo, b: ReleaseInfo) => {
+  const pa = a.version.split('.').map(Number);
+  const pb = b.version.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((pb[i] ?? 0) !== (pa[i] ?? 0)) return (pb[i] ?? 0) - (pa[i] ?? 0);
+  return 0;
+};
+
+/** The release notes kept in the repo (.github/release-notes/v*.md), used when GitHub cannot be reached. */
+async function fromRepo(): Promise<ReleaseInfo[]> {
+  try {
+    const { readdir, readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const dir = path.resolve(process.cwd(), '..', '.github', 'release-notes');
+    const files = (await readdir(dir)).filter((f) => /^v\d+\.\d+\.\d+\.md$/.test(f));
+    const all = await Promise.all(
+      files.map(async (f) => {
+        const tag = f.replace(/\.md$/, '');
+        return { tag, version: tag.slice(1), published: '', body: await readFile(path.join(dir, f), 'utf8') };
+      }),
+    );
+    return all.sort(byVersion);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Every published release, newest first, read when the site is built. GitHub allows only a few
+ * requests an hour without a key, so set GITHUB_TOKEN where the site is built; if GitHub still
+ * cannot be reached, the notes in the repo are used, so the page is never empty.
+ */
 export async function getReleaseInfo(): Promise<ReleaseInfo[]> {
   try {
     const res = await fetch(`${API}?per_page=30`, {
       headers: { Accept: 'application/vnd.github+json', ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return fromRepo();
     const all = (await res.json()) as { tag_name: string; published_at: string; body: string | null; draft: boolean; prerelease: boolean; assets: { name: string; size: number }[] }[];
-    return all
+    const list = all
       .filter((r) => !r.draft && !r.prerelease)
       .map((r) => ({
         tag: r.tag_name,
@@ -22,8 +53,9 @@ export async function getReleaseInfo(): Promise<ReleaseInfo[]> {
         body: r.body ?? '',
         size: r.assets.find((a) => a.name === 'lived.apk')?.size,
       }));
+    return list.length ? list : fromRepo();
   } catch {
-    return [];
+    return fromRepo();
   }
 }
 
@@ -86,12 +118,12 @@ export function app(releases: ReleaseInfo[]) {
     ...(latest
       ? {
           softwareVersion: latest.version,
-          dateModified: latest.published,
+          ...(latest.published ? { dateModified: latest.published } : {}),
           releaseNotes: `${SITE_URL}/releases/#${latest.tag}`,
           ...(latest.size ? { fileSize: `${Math.round(latest.size / 1e6)} MB` } : {}),
         }
       : {}),
-    ...(first ? { datePublished: first.published } : {}),
+    ...(first?.published ? { datePublished: first.published } : {}),
   };
 }
 
