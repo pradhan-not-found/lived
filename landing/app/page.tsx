@@ -4,6 +4,10 @@ const REPO = 'https://github.com/pradhan-not-found/lived';
 /** Straight to the APK of the newest release: the browser downloads it, no GitHub page in between. */
 const ANDROID_URL = process.env.NEXT_PUBLIC_ANDROID_URL ?? `${REPO}/releases/latest/download/lived.apk`;
 
+// Material Icons "android" (Apache 2.0).
+const ANDROID =
+  'M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24c-2.86-1.21-6.08-1.21-8.94 0L5.65 5.67c-.19-.29-.58-.38-.87-.2-.28.18-.37.54-.22.83L6.4 9.48C3.3 11.25 1.28 14.44 1 18h22c-.28-3.56-2.3-6.75-5.4-8.52zM7 15.25c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25zm10 0c-.69 0-1.25-.56-1.25-1.25s.56-1.25 1.25-1.25 1.25.56 1.25 1.25-.56 1.25-1.25 1.25z';
+
 const APPLE =
   'M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701';
 
@@ -65,19 +69,22 @@ export default function Home() {
           </h1>
           <div className="dls">
             <a className="dl" href={ANDROID_URL} download>
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true">
-                <path d="M2 18.5a10 10 0 0 1 20 0z" />
-                <path d="M6.2 9.6 4.4 6.6M17.8 9.6l1.8-3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                <circle cx="7.6" cy="14.6" r="1.15" className="eye" />
-                <circle cx="16.4" cy="14.6" r="1.15" className="eye" />
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                <path d={ANDROID} />
               </svg>
-              Download for Android
+              <span>
+                <small>Download for</small>
+                Android
+              </span>
             </a>
             <span className="dl dl-soon" aria-disabled="true">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
                 <path d={APPLE} />
               </svg>
-              iPhone &nbsp;·&nbsp; Coming soon
+              <span>
+                <small>Coming soon</small>
+                iPhone
+              </span>
             </span>
           </div>
         </section>
