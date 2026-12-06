@@ -132,7 +132,6 @@ h1 { font-size: calc(var(--row) / 5.66); line-height: 1.06; white-space: nowrap;
 .rel-head h1 { font-size: clamp(40px, 5vw, 60px); line-height: 1.05; font-weight: 500; letter-spacing: -0.04em; white-space: normal; }
 .rel-sub { margin-top: 10px; font-size: 17px; color: var(--muted); }
 .rel-card { list-style: none; margin-top: clamp(32px, 6vh, 56px); border-radius: 22px; background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(11, 11, 15, 0.04), 0 24px 48px -32px rgba(11, 11, 15, 0.25); overflow: hidden; }
-.rel-foot-note { display: flex; align-items: center; gap: 8px; margin-top: 20px; font-size: 13px; color: var(--faint, #8b8b95); }
 @media (max-width: 640px) {
   .rel { flex: none; padding-top: 28px; padding-bottom: 56px; }
 }
@@ -166,16 +165,28 @@ h1 { font-size: calc(var(--row) / 5.66); line-height: 1.06; white-space: nowrap;
 .nf.gl-on .nf-four { color: transparent; }
 .nf-inside { color: var(--ink); }
 
-/* FAQ */
-.faq-item { padding: 22px 28px; }
-.faq-item + .faq-item { border-top: 1px solid var(--line); }
-.faq-item h2 { font-size: 17px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.35; white-space: normal; }
-.faq-item p { margin-top: 8px; max-width: 680px; font-size: 15px; line-height: 1.6; color: var(--muted); }
-.faq-home { margin-left: 4px; color: var(--ink); font-weight: 500; text-decoration: underline; text-decoration-color: rgba(11, 11, 15, 0.25); text-underline-offset: 3px; }
+/* FAQ: questions that open in place. */
+.qa-list { margin-top: clamp(40px, 7vh, 72px); border-bottom: 1px solid var(--line); }
+.qa { border-top: 1px solid var(--line); interpolate-size: allow-keywords; }
+.qa summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 0; cursor: pointer; list-style: none; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+.qa h2 { font-size: clamp(20px, 2.1vw, 26px); line-height: 1.25; font-weight: 500; letter-spacing: -0.02em; white-space: normal; transition: opacity 0.2s; }
+.qa summary:hover h2 { opacity: 0.7; }
+.qa-icon { position: relative; flex: none; width: 16px; height: 16px; }
+.qa-icon::before, .qa-icon::after { content: ''; position: absolute; left: 0; top: 7px; width: 16px; height: 1.5px; border-radius: 1px; background: var(--ink); transition: transform 0.3s ease; }
+.qa-icon::after { transform: rotate(90deg); }
+.qa[open] .qa-icon::after { transform: rotate(0deg); }
+.qa p { max-width: 760px; padding: 0 40px 30px 0; font-size: 17px; line-height: 1.7; color: var(--muted); text-wrap: pretty; }
+.qa::details-content { block-size: 0; overflow: hidden; transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete; }
+.qa[open]::details-content { block-size: auto; }
 @media (max-width: 760px) {
-  .faq-item { padding: 18px 20px; }
-  .faq-item h2 { font-size: 16px; }
-  .faq-item p { font-size: 14.5px; }
+  .qa summary { padding: 22px 0; gap: 16px; }
+  .qa h2 { font-size: 18px; }
+  .qa p { padding: 0 0 24px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qa::details-content, .qa-icon::after { transition: none; }
 }
 
 /* Releases: a changelog. Version and date on the left, the story on the right. */

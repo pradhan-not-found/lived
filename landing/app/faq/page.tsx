@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { APPLE, TopBar } from '@/components/Brand';
+import { TopBar } from '@/components/Brand';
 import { FAQ } from '@/components/faq';
 import { APP_ID, breadcrumbs, JsonLd, SITE_URL } from '@/components/seo';
 
@@ -30,25 +29,23 @@ export default function Faq() {
     <div className="rel-page">
       <JsonLd graph={[faqPage, breadcrumbs([['Lived', '/'], ['FAQ', '/faq/']])]} />
       <TopBar page="faq" />
-      <main className="rel">
+      <main className="rel rel-wide">
         <header className="rel-head">
           <h1>Questions</h1>
           <p className="rel-sub">Everything to know about Lived.</p>
         </header>
 
-        <div className="rel-card faq">
-          {FAQ.map((f) => (
-            <section key={f.id} id={f.id} className="faq-item">
-              <h2>{f.q}</h2>
+        <div className="qa-list">
+          {FAQ.map((f, i) => (
+            <details key={f.id} id={f.id} className="qa" open={i === 0}>
+              <summary>
+                <h2>{f.q}</h2>
+                <span className="qa-icon" aria-hidden="true" />
+              </summary>
               <p>{f.a}</p>
-            </section>
+            </details>
           ))}
         </div>
-
-        <p className="rel-foot-note">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d={APPLE} /></svg>
-          Android 7.0 or later. iPhone is coming soon. <Link href="/" prefetch={false} className="faq-home">Get Lived</Link>
-        </p>
       </main>
     </div>
   );
