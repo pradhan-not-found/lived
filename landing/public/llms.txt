@@ -1,0 +1,45 @@
+# Lived
+
+> Lived is a free, minimal app that shows your day, month, year and life as dots. Every dot is a day you lived: white dots are time already lived, dark dots are time still ahead. It is available for Android; iPhone is coming soon.
+
+Website: https://lived.florii.art
+Download for Android (direct APK): https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk
+Release notes: https://lived.florii.art/releases/
+
+## What Lived does
+
+- Four views: Day (the hours of today), Month (the days of this month), Year (one dot for every day of the year) and Life (one dot for every month of your life, from your birthday to the lifespan you set).
+- Shows progress as a percentage passed or as time left, for example "93% of the year" or "26 days left".
+- Touch, drag or hover across the grid to see the exact date a dot stands for, such as "Saturday, 4 July", and how long ago it was.
+- A Home Screen widget on Android that updates on its own. The iPhone version adds Lock Screen widgets.
+- Light, dark or system appearance.
+
+## Privacy
+
+- No account and no sign-in.
+- No ads, no analytics and no tracking.
+- Everything stays on the phone.
+
+## Frequently asked questions
+
+### What is Lived?
+Lived is a minimal app that turns your day, month, year and life into a grid of dots, so you can see at a glance how much time has passed and how much is left.
+
+### Is Lived free?
+Yes. Lived is free, with no ads and no in-app purchases.
+
+### Which phones does Lived support?
+Android 7.0 or later. An iPhone version is coming soon.
+
+### How do I install Lived on Android?
+Open https://lived.florii.art on your phone and tap "Download for Android", or download https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk directly. Open the downloaded file and tap Install. Android asks for confirmation for any app installed outside the Play Store; that is expected.
+
+### Does Lived collect my data?
+No. Lived has no account, no analytics and no tracking. Your birthday and settings are stored only on your phone.
+
+### What does the Life view show?
+One dot for every month of your life, from your birthday to the lifespan you choose (80 years by default). White dots are months already lived.
+
+### Does Lived have widgets?
+Yes. On Android, Lived has a resizable Home Screen widget that shows your day, month, year or life as dots. The iPhone version, coming soon, also has Lock Screen widgets, such as a single line reading "93% of the year passed".
+
