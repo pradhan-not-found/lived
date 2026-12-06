@@ -9,9 +9,9 @@ export default function Home() {
       <main className="main">
         <section className="copy">
           <h1>
-            Every dot is a day{' '}
+            Every dot is a{' '}
             <br />
-            you lived.
+            day you lived.
           </h1>
           <div className="dls">
             <a className="dl" href={ANDROID_URL} download>

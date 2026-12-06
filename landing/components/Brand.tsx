@@ -49,12 +49,12 @@ export function Mark({ size = 28, id = 'm' }: { size?: number; id?: string }) {
 export function TopBar({ page }: { page?: 'releases' }) {
   return (
     <header className="bar">
-      <Link href="/" className="brand">
+      <Link href="/" prefetch={false} className="brand">
         <Mark />
         Lived
       </Link>
       <nav className="bar-nav">
-        <Link href="/releases" className={`bar-link ${page === 'releases' ? 'on' : ''}`}>
+        <Link href="/releases" prefetch={false} className={`bar-link ${page === 'releases' ? 'on' : ''}`}>
           Releases
         </Link>
         <a href={REPO} className="bar-link">
