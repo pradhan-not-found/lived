@@ -1,56 +1,56 @@
-# Welcome to your Expo app 👋
+<p align="center">
+  <img src=".github/logo.png" width="96" height="96" alt="Lived">
+</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<h1 align="center">Lived</h1>
 
-## Get started
+<p align="center">Every dot is a day you lived.</p>
 
-1. Install dependencies
+<p align="center">
+  <a href="https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk"><b>Download for Android</b></a>
+  &nbsp;·&nbsp; iPhone coming soon
+  &nbsp;·&nbsp; <a href="https://pradhan-not-found.github.io/lived/">Website</a>
+</p>
 
-   ```bash
-   npm install
-   ```
+---
 
-2. Start the app
+Lived draws your day, month, year and life as dots and keeps them on your Home Screen and Lock Screen.
 
-   ```bash
-   npx expo start
-   ```
+- **Four views:** Life, Year, Month and Day. Show a percentage or what is left.
+- **Touch the dots:** drag across the grid to see the date or age of any dot.
+- **Widgets:** Home Screen and Lock Screen widgets that update on their own.
+- **Private:** no account, no analytics. Everything stays on your phone.
 
-In the output, you'll find options to open the app in a
+## Install on Android
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+1. Download [`lived.apk`](https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk) on your phone.
+2. Open it. If Android asks, allow installs from your browser.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Each release lists the APK and its SHA-256 checksum on the [Releases](https://github.com/pradhan-not-found/lived/releases) page.
 
-## Get a fresh project
+## Development
 
-When you're ready, run:
+Expo SDK 58, Expo Router, React Native.
 
 ```bash
-npm run reset-project
+npm install
+npx expo start          # web works out of the box
+npx expo run:android    # widgets need a development build
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+The landing page lives in [`landing/`](landing) (Next.js, exported as a static site).
 
-### Other setup steps
+## Releasing
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Releases are built by GitHub Actions.
 
-## Learn more
+| What | How |
+| --- | --- |
+| Android APK | Push a tag `vX.Y.Z`. [`android-release.yml`](.github/workflows/android-release.yml) builds the APK and publishes it as a GitHub Release. |
+| Website | Push to `main` with changes in `landing/`. [`pages.yml`](.github/workflows/pages.yml) deploys it to GitHub Pages. |
 
-To learn more about developing your project with Expo, look at the following resources:
+To sign with your own key, add the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## License
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+[MIT](LICENSE)
