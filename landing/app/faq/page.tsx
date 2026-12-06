@@ -50,7 +50,6 @@ export default function Faq() {
           Android 7.0 or later. iPhone is coming soon. <Link href="/" prefetch={false} className="faq-home">Get Lived</Link>
         </p>
       </main>
-      <footer className="rel-foot">© {new Date().getFullYear()} Lived</footer>
     </div>
   );
 }

@@ -88,7 +88,6 @@ export default async function Releases() {
           </ol>
         )}
       </main>
-      <footer className="rel-foot">© {new Date().getFullYear()} Lived</footer>
     </div>
   );
 }
