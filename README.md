@@ -28,7 +28,7 @@ Lived draws your day, month, year and life as dots and keeps them on your Home S
 1. Download [`lived.apk`](https://github.com/pradhan-not-found/lived/releases/latest/download/lived.apk) on your phone.
 2. Open it. If Android asks, allow installs from your browser.
 
-Each release lists the APK and its SHA-256 checksum on the [Releases](https://github.com/pradhan-not-found/lived/releases) page.
+Every version, with notes and SHA-256 checksums, is on the [Releases page](https://pradhan-not-found.github.io/lived/releases/).
 
 ## Development
 

@@ -142,39 +142,49 @@ export function WidgetPhone() {
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/** The hero: a Lock Screen with the Lived line above a tall clock and a dots widget in a glass shelf. */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The hero: a black Lock Screen with the year as dots and what is left below. */
 export function HeroPhone() {
   const now = useNow();
   const p = progress('year', now ?? new Date(2026, 0, 1));
-  const h = now ? now.getHours() % 12 || 12 : 9;
-  const m = now ? String(now.getMinutes()).padStart(2, '0') : '41';
+  const time = now ? `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}` : '9:41';
+  const date = now ? `${DAYS[now.getDay()]} ${now.getDate()} ${MON[now.getMonth()]}` : '';
+  const passed = now ? p.passed : -1;
+  const cols = 15;
+  const pitch = 10;
+  const rows = Math.ceil(p.total / cols);
   return (
     <div className="phone hero-phone">
       <div className="screen hero-screen">
-        <Status now={now} />
-        <div className="hl">
-          <p className="hl-date">{now ? `${DAYS[now.getDay()]} ${now.getDate()} · ${Math.floor(p.fraction * 100)}% of the year passed` : ' '}</p>
-          <p className="hl-time">
-            {h}:{m}
-          </p>
+        <div className="status">
+          <span />
+          <span className="island" />
+          <span className="sys">
+            <i className="sig" />
+            <i className="wifi" />
+            <i className="bat" />
+          </span>
         </div>
-        <div className="hl-shelf">
-          <div className="hl-head">
-            <b>{now ? `${Math.floor(p.fraction * 100)}%` : '–'}</b>
-            <span>{now ? p.left : ''}</span>
-          </div>
-          <Dots mode="year" now={now} cols={25} />
+        <p className="hs-top">
+          <b>{time}</b>
+          <span>{date}</span>
+        </p>
+        <div className="hs-grid">
+          <svg viewBox={`0 0 ${cols * pitch} ${rows * pitch}`} aria-hidden="true">
+            {Array.from({ length: p.total }, (_, i) => (
+              <circle
+                key={i}
+                cx={(i % cols) * pitch + pitch / 2}
+                cy={Math.floor(i / cols) * pitch + pitch / 2}
+                r={3.3}
+                fill={i < passed ? '#fff' : i === passed ? '#8e8e93' : '#262628'}
+                className={i === passed ? 'live' : undefined}
+              />
+            ))}
+          </svg>
+          <p className="hs-foot">{now ? `${p.total - p.passed}d left · ${Math.floor(p.fraction * 100)}%` : ' '}</p>
         </div>
-        <span className="hl-btn hl-btn-l" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor">
-            <path d="M8 2h8v3l-2 3v12a2 2 0 0 1-4 0V8L8 5z" />
-          </svg>
-        </span>
-        <span className="hl-btn hl-btn-r" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor">
-            <path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm8 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
-          </svg>
-        </span>
         <span className="hl-home" aria-hidden="true" />
       </div>
     </div>
