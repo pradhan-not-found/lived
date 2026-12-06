@@ -96,19 +96,24 @@ jobs:
           name: lived-android-${{ steps.out.outputs.version }}
           path: dist/*
 
+      # Notes come from .github/release-notes/<tag>.md when it exists.
+      - name: Release notes
+        id: notes
+        run: |
+          NOTES=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES=dist/notes.md
+            echo "Improvements and fixes." > "$NOTES"
+          fi
+          echo "path=$NOTES" >> "$GITHUB_OUTPUT"
+
       - name: Publish release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           name: Lived ${{ steps.out.outputs.version }}
           make_latest: true
-          generate_release_notes: true
-          body: |
-            ### Download
-
-            **[Download lived.apk](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/lived.apk)** — Android 7.0 or later.
-
-            Open the file on your phone and allow installs from your browser if Android asks. iPhone is coming soon.
+          body_path: ${{ steps.notes.outputs.path }}
           files: |
             dist/lived.apk
             dist/lived-${{ steps.out.outputs.version }}.apk

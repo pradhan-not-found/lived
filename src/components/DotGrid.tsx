@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { type GestureResponderEvent, type PointerEvent, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import { font } from '@/lib/theme';
 import type { Mode } from '@/lib/time';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -32,6 +33,8 @@ export function DotGrid({
   passed,
   ink,
   rest,
+  card,
+  describe,
   onScrub,
 }: {
   mode: Mode;
@@ -39,6 +42,10 @@ export function DotGrid({
   passed: number;
   ink: string;
   rest: string;
+  /** tooltip card colours */
+  card: { bg: string; text: string; line: string };
+  /** what a dot stands for, shown in the tooltip */
+  describe: (index: number) => { title: string; caption: string };
   /** index of the dot under the finger, or null when released */
   onScrub?: (index: number | null) => void;
 }) {
@@ -73,33 +80,52 @@ export function DotGrid({
   }, [pulse]);
   const liveProps = useAnimatedProps(() => ({ opacity: pulse.value }));
 
-  // Scrubbing: map the finger to a dot index.
+  // Touch, drag or hover over a dot to see what it stands for. After a tap
+  // the tooltip stays up for a moment, then fades.
   const lastRef = useRef<number | null>(null);
-  const report = (x: number, y: number) => {
-    if (!g) return;
+  const hideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (hideRef.current) clearTimeout(hideRef.current);
+  }, []);
+  const indexAt = (x: number, y: number) => {
+    if (!g) return null;
     const c = Math.floor((x - g.ox) / g.pitch);
     const r = Math.floor((y - g.oy) / g.pitch);
     const i = r * g.cols + c;
-    const next = c >= 0 && c < g.cols && r >= 0 && i >= 0 && i < total ? i : null;
+    return c >= 0 && c < g.cols && r >= 0 && i >= 0 && i < total ? i : null;
+  };
+  const show = (next: number | null) => {
+    if (hideRef.current) clearTimeout(hideRef.current);
     if (next !== lastRef.current) {
       lastRef.current = next;
       setActive(next);
       onScrub?.(next);
     }
   };
-  const end = () => {
-    lastRef.current = null;
-    setActive(null);
-    onScrub?.(null);
+  const hide = (delay: number) => {
+    if (hideRef.current) clearTimeout(hideRef.current);
+    hideRef.current = setTimeout(() => {
+      lastRef.current = null;
+      setActive(null);
+      onScrub?.(null);
+    }, delay);
   };
   const touch = {
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderTerminationRequest: () => false,
-    onResponderGrant: (e: GestureResponderEvent) => report(e.nativeEvent.locationX, e.nativeEvent.locationY),
-    onResponderMove: (e: GestureResponderEvent) => report(e.nativeEvent.locationX, e.nativeEvent.locationY),
-    onResponderRelease: end,
-    onResponderTerminate: end,
+    onResponderGrant: (e: GestureResponderEvent) => show(indexAt(e.nativeEvent.locationX, e.nativeEvent.locationY)),
+    onResponderMove: (e: GestureResponderEvent) => show(indexAt(e.nativeEvent.locationX, e.nativeEvent.locationY)),
+    onResponderRelease: () => hide(1800),
+    onResponderTerminate: () => hide(0),
+    // mouse hover (web, tablets with a trackpad)
+    onPointerMove: (e: PointerEvent) => {
+      if (e.nativeEvent.pointerType !== 'mouse') return;
+      show(indexAt(e.nativeEvent.offsetX, e.nativeEvent.offsetY));
+    },
+    onPointerLeave: (e: PointerEvent) => {
+      if (e.nativeEvent.pointerType === 'mouse') hide(0);
+    },
   };
 
   const live = g && passed < total ? g.pos(passed) : null;
@@ -128,6 +154,70 @@ export function DotGrid({
           {hit ? <Circle cx={hit.x} cy={hit.y} r={g.r + Math.max(2, g.pitch * 0.12)} fill="none" stroke={ink} strokeWidth={Math.max(1.5, g.pitch * 0.06)} /> : null}
         </Svg>
       ) : null}
+      {hit && active != null ? <Tooltip key={active} at={hit} r={g!.r} box={box} card={card} {...describe(active)} /> : null}
     </View>
   );
 }
+
+const TIP_W = 210;
+const TIP_H = 56;
+
+/** A small inverted card above the dot (below it near the top edge). */
+function Tooltip({
+  at,
+  r,
+  box,
+  card,
+  title,
+  caption,
+}: {
+  at: { x: number; y: number };
+  r: number;
+  box: { w: number; h: number };
+  card: { bg: string; text: string; line: string };
+  title: string;
+  caption: string;
+}) {
+  const gap = r + 12;
+  const above = at.y - gap - TIP_H >= 0;
+  const left = Math.min(Math.max(at.x - TIP_W / 2, 0), box.w - TIP_W);
+  const top = above ? at.y - gap - TIP_H : at.y + gap;
+  const caret = Math.min(Math.max(at.x - left, 16), TIP_W - 16);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      entering={FadeIn.duration(120)}
+      exiting={FadeOut.duration(160)}
+      accessibilityLiveRegion="polite"
+      style={[tip.card, { left, top, backgroundColor: card.bg, borderColor: card.line }]}
+    >
+      <View style={[tip.caret, { left: caret - 6, backgroundColor: card.bg, borderColor: card.line }, above ? { bottom: -6, borderTopWidth: 0, borderLeftWidth: 0 } : { top: -6, borderBottomWidth: 0, borderRightWidth: 0 }]} />
+      <Text style={[tip.title, { color: card.text }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text style={[tip.caption, { color: card.text }]} numberOfLines={1}>
+        {caption}
+      </Text>
+    </Animated.View>
+  );
+}
+
+const tip = StyleSheet.create({
+  card: {
+    position: 'absolute',
+    width: TIP_W,
+    height: TIP_H,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  caret: { position: 'absolute', width: 12, height: 12, borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, transform: [{ rotate: '45deg' }] },
+  title: { fontSize: 15, letterSpacing: -0.2, ...font.semibold },
+  caption: { fontSize: 12.5, marginTop: 2, opacity: 0.6, ...font.medium },
+});

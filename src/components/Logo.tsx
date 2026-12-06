@@ -1,36 +1,41 @@
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-/** The Lived mark: a white tile with three glossy dots in citron, stone and sky. */
-const DOTS = [
-  ['#B5AA17', '#E9DF4F'],
-  ['#6E6B63', '#A29F96'],
-  ['#2C8BC9', '#5DB5EC'],
-] as const;
+/**
+ * The Lived mark: a glassy black tile with a 3×3 grid of days. Six are lived
+ * (white), three are still ahead (dim).
+ */
+const N = 3;
+const PITCH = 22;
+const START = 50 - PITCH;
+const LIVED = 6;
 
 export function Logo({ size = 64 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
-        {DOTS.map(([dark, light], i) => (
-          <LinearGradient key={i} id={`lv-d${i}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={dark} />
-            <Stop offset="1" stopColor={light} />
-          </LinearGradient>
-        ))}
-        <RadialGradient id="lv-gloss" cx="0.5" cy="0.28" r="0.5">
-          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.32} />
-          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </RadialGradient>
+        <LinearGradient id="lv-tile" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#2C2C31" />
+          <Stop offset="1" stopColor="#09090B" />
+        </LinearGradient>
+        <LinearGradient id="lv-sheen" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.14} />
+          <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.02} />
+          <Stop offset="0.52" stopColor="#FFFFFF" stopOpacity={0} />
+        </LinearGradient>
       </Defs>
-      <Rect x={0.5} y={0.5} width={99} height={99} rx={26} fill="#FFFFFF" stroke="#0B0B0F" strokeOpacity={0.07} />
-      {DOTS.map((_, i) => (
-        <G key={i}>
-          <Circle cx={24 + i * 26} cy={51.5} r={10} fill="#0B0B0F" opacity={0.07} />
-          <Circle cx={24 + i * 26} cy={50} r={10} fill={`url(#lv-d${i})`} />
-          <Circle cx={24 + i * 26} cy={50} r={9.4} fill="none" stroke="#FFFFFF" strokeOpacity={0.1} strokeWidth={0.9} />
-          <Ellipse cx={24 + i * 26} cy={45.5} rx={6} ry={3.6} fill="url(#lv-gloss)" />
-        </G>
+      <Rect width={100} height={100} rx={23} fill="url(#lv-tile)" />
+      <Rect width={100} height={100} rx={23} fill="url(#lv-sheen)" />
+      {Array.from({ length: N * N }, (_, i) => (
+        <Circle
+          key={i}
+          cx={START + (i % N) * PITCH}
+          cy={START + Math.floor(i / N) * PITCH}
+          r={7}
+          fill="#FFFFFF"
+          opacity={i < LIVED ? 1 : 0.2}
+        />
       ))}
+      <Rect x={0.6} y={0.6} width={98.8} height={98.8} rx={22.4} fill="none" stroke="#FFFFFF" strokeOpacity={0.14} strokeWidth={1.2} />
     </Svg>
   );
 }

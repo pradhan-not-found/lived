@@ -85,22 +85,40 @@ export function headline(p: Progress, display: Display) {
 }
 
 /** What a single dot stands for, shown while scrubbing. */
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** "Saturday, 4 July" */
+export const longDate = (d: Date) => `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const daysBetween = (a: Date, b: Date) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+/** "Today", "Yesterday", "3 days ago", "In 12 days" */
+const relative = (d: Date, now: Date) => {
+  const n = daysBetween(now, d);
+  if (n === 0) return 'Today';
+  if (n === -1) return 'Yesterday';
+  if (n === 1) return 'Tomorrow';
+  return n < 0 ? `${-n} ${plural(-n, 'day')} ago` : `In ${n} ${plural(n, 'day')}`;
+};
+
+/** What one dot stands for: a title ("Saturday, 4 July") and a detail line. */
 export function describeDot(mode: Mode, index: number, now: Date, birth: Date | null) {
   if (mode === 'day') {
     const h = index % 12 === 0 ? 12 : index % 12;
-    return { title: `${h}:00 ${index < 12 ? 'AM' : 'PM'}`, caption: index < now.getHours() ? 'Passed' : index === now.getHours() ? 'Now' : 'Ahead' };
+    const hour = now.getHours();
+    const detail = index < hour ? `${hour - index} ${plural(hour - index, 'hour')} ago` : index === hour ? 'This hour' : `In ${index - hour} ${plural(index - hour, 'hour')}`;
+    return { title: `${h}:00 ${index < 12 ? 'AM' : 'PM'}`, caption: detail };
   }
   if (mode === 'month') {
     const d = new Date(now.getFullYear(), now.getMonth(), index + 1);
-    return { title: shortDate(d), caption: `Day ${index + 1}` };
+    return { title: longDate(d), caption: sameDay(d, now) ? 'Today' : relative(d, now) };
   }
   if (mode === 'year') {
     const d = new Date(now.getFullYear(), 0, index + 1);
-    return { title: shortDate(d), caption: `Day ${index + 1} of ${daysInYear(now.getFullYear())}` };
+    const total = daysInYear(now.getFullYear());
+    return { title: longDate(d), caption: sameDay(d, now) ? `Today · Day ${index + 1} of ${total}` : `Day ${index + 1} · ${relative(d, now)}` };
   }
   if (!birth) return { title: `Month ${index + 1}`, caption: 'Set your birthday' };
   const d = new Date(birth.getFullYear(), birth.getMonth() + index, 1);
-  return { title: `${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`, caption: `Age ${Math.floor(index / 12)}` };
+  return { title: `${MONTHS[d.getMonth()]} ${d.getFullYear()}`, caption: `Age ${Math.floor(index / 12)}` };
 }
 
 /** One-line summary used by the Lock Screen widget and sharing. */

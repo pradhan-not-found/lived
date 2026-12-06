@@ -22,9 +22,8 @@ export default function Home() {
 
   const born = parseBirth(birth);
   const p = progress(mode, now, born, lifespan);
-  const dot = scrub != null ? describeDot(mode, scrub, now, born) : null;
-  const title = dot ? dot.title : headline(p, display);
-  const caption = dot ? dot.caption : p.caption;
+  const title = headline(p, display);
+  const caption = p.caption;
 
   // Life needs a birthday: ask once, the first time Life is picked.
   const choose = (m: Mode) => {
@@ -75,7 +74,7 @@ export default function Home() {
         ) : null}
 
         <View style={s.grid}>
-          <DotGrid key={mode} mode={mode} total={p.total} passed={p.passed} ink={c.ink} rest={c.rest} onScrub={setScrub} />
+          <DotGrid key={mode} mode={mode} total={p.total} passed={p.passed} ink={c.ink} rest={c.rest} card={{ bg: c.surface, text: c.ink, line: c.line }} describe={(i) => describeDot(mode, i, now, born)} onScrub={setScrub} />
         </View>
       </View>
 

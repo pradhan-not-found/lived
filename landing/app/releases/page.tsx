@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ANDROID, APPLE, REPO, TopBar } from '@/components/Brand';
+import { ANDROID, APPLE, TopBar } from '@/components/Brand';
 
 export const metadata: Metadata = {
   title: 'Releases — Lived',
@@ -40,7 +40,10 @@ function Notes({ body }: { body: string }) {
       if (/^https?:\/\//.test(part)) return <a key={i} href={part}>{part.replace(/^https:\/\/github\.com\/[^/]+\/[^/]+\//, '')}</a>;
       return part;
     });
-  const text = body.replace(/### Download[\s\S]*?(?=\n## |\n### (?!Download)|$)/, '').trim();
+  const text = body
+    .replace(/### Download[\s\S]*?(?=\n## |\n### (?!Download)|$)/, '')
+    .replace(/\*\*Full Changelog\*\*.*$/m, '')
+    .trim();
   const blocks: React.ReactNode[] = [];
   let list: string[] = [];
   const flush = () => {
@@ -69,70 +72,52 @@ export default async function Releases() {
       <main className="rel">
         <header className="rel-head">
           <h1>Releases</h1>
-          <p className="rel-sub">Every version of Lived. The newest is always at the top.</p>
-          <div className="rel-platforms">
-            <span className="rel-pf">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d={ANDROID} /></svg>
-              Android 7.0 or later
-            </span>
-            <span className="rel-pf rel-pf-soon">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d={APPLE} /></svg>
-              iPhone coming soon
-            </span>
-          </div>
+          <p className="rel-sub">Every version of Lived, newest first.</p>
         </header>
 
         {releases.length === 0 ? (
-          <div className="rel-empty">
-            <p>The first release is on its way.</p>
-            <a href={`${REPO}/releases`}>Check on GitHub</a>
-          </div>
+          <div className="rel-card rel-empty">The first release is on its way.</div>
         ) : (
-          <ol className="rel-list">
+          <ol className="rel-card">
+            <li className="rel-row rel-row-head" aria-hidden="true">
+              <span>Version</span>
+              <span>Released</span>
+              <span>Size</span>
+              <span />
+            </li>
             {releases.map((r) => {
               const apk = r.assets.find((a) => a.name === 'lived.apk') ?? r.assets.find((a) => a.name.endsWith('.apk'));
-              const sums = r.assets.find((a) => a.name === 'SHA256SUMS.txt');
               const version = r.tag_name.replace(/^v/, '');
               return (
                 <li key={r.id} className="rel-item" id={r.tag_name}>
-                  <div className="rel-meta">
+                  <div className="rel-row">
+                    <span className="rel-version">
+                      {version}
+                      {r === latest ? <span className="tag tag-latest">Latest</span> : null}
+                    </span>
                     <time dateTime={r.published_at}>{fmtDate(r.published_at)}</time>
-                    {r === latest ? <span className="tag tag-latest">Latest</span> : null}
-                    {r.prerelease ? <span className="tag">Pre-release</span> : null}
-                  </div>
-                  <div className="rel-body">
-                    <h2>
-                      Lived <span>{version}</span>
-                    </h2>
+                    <span className="rel-size">{apk ? fmtSize(apk.size) : '—'}</span>
                     {apk ? (
-                      <div className="rel-actions">
-                        <a className="dl" href={apk.browser_download_url} download>
-                          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d={ANDROID} /></svg>
-                          <span>
-                            <small>Download for Android</small>
-                            lived-{version}.apk
-                          </span>
-                        </a>
-                        <span className="rel-size">{fmtSize(apk.size)}</span>
-                      </div>
-                    ) : null}
-                    {r.body ? <Notes body={r.body} /> : null}
-                    <div className="rel-links">
-                      {sums ? <a href={sums.browser_download_url}>SHA-256 checksums</a> : null}
-                      <a href={r.html_url}>View on GitHub</a>
-                    </div>
+                      <a className="rel-dl" href={apk.browser_download_url} download aria-label={`Download Lived ${version} for Android`}>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d={ANDROID} /></svg>
+                        Download
+                      </a>
+                    ) : (
+                      <span />
+                    )}
                   </div>
+                  {r.body ? <Notes body={r.body} /> : null}
                 </li>
               );
             })}
           </ol>
         )}
+        <p className="rel-foot-note">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d={APPLE} /></svg>
+          Android 7.0 or later. iPhone is coming soon.
+        </p>
       </main>
-      <footer className="rel-foot">
-        <span>© {new Date().getFullYear()} Lived</span>
-        <a href={`${REPO}/blob/main/PRIVACY.md`}>Privacy</a>
-        <a href={`${REPO}/issues`}>Feedback</a>
-      </footer>
+      <footer className="rel-foot">© {new Date().getFullYear()} Lived</footer>
     </div>
   );
 }
