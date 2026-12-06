@@ -197,7 +197,17 @@ export function HeroPhone() {
               />
             ) : null}
           </svg>
-          <p className="hs-foot">{now ? `${p.total - p.passed}d left · ${Math.floor(p.fraction * 100)}%` : ' '}</p>
+          <p className="hs-foot">
+            {now ? (
+              <>
+                <span>{p.total - p.passed} days left</span>
+                <i aria-hidden="true" />
+                <b>{Math.floor(p.fraction * 100)}%</b>
+              </>
+            ) : (
+              ' '
+            )}
+          </p>
         </div>
         <span className="hl-home" aria-hidden="true" />
       </div>
