@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+  <!-- Set the Lock Screen still image; a normal permission, granted at install. -->
+  <uses-permission android:name="android.permission.SET_WALLPAPER" />
+  <!-- Re-arm the Lock Screen refresh after a restart. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application>
     <service
       android:name="expo.modules.livedwallpaper.LivedWallpaperService"
@@ -11,5 +15,15 @@
       </intent-filter>
       <meta-data android:name="android.service.wallpaper" android:resource="@xml/lived_wallpaper" />
     </service>
+    <receiver
+      android:name="expo.modules.livedwallpaper.LockRefreshReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

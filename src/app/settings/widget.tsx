@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check } from '@/components/icons';
 import { Group, Row, Sheet, useSheetColors } from '@/components/SettingsUI';
@@ -32,15 +32,28 @@ export default function WidgetSettings() {
     return () => sub.remove();
   }, [canWallpaper, refresh]);
   // The Lock Screen is the goal; the Home Screen is optional.
-  const done = status.lock;
-  const wallButton = status.home && status.lock ? 'Lived is your wallpaper' : status.lock ? 'On your Lock Screen' : status.home ? 'Add to Lock Screen' : 'Set as wallpaper';
-  const wallBody = status.home && status.lock
-    ? 'On your Lock Screen and Home Screen, and it updates by itself.'
-    : status.home
-      ? 'Lived is on your Home Screen. Tap below and choose Home and lock screens to add it to your Lock Screen too.'
-      : status.lock
-        ? 'Lived is on your Lock Screen and updates by itself.'
-        : 'Lived becomes your Lock Screen wallpaper and updates by itself every day.';
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const onLock = status.lock;
+  const setLock = async () => {
+    haptic();
+    setBusy(true);
+    setFailed(false);
+    const ok = await wallpaper.setLock();
+    setBusy(false);
+    setFailed(!ok);
+    if (ok) haptic('light');
+    refresh();
+  };
+  const removeLock = async () => {
+    haptic();
+    await wallpaper.removeLock();
+    refresh();
+  };
+  const wallBody = onLock
+    ? `On your Lock Screen. ${updatedLine(status)}`
+    : 'Your dots become your Lock Screen wallpaper and update by themselves every day.';
+
   // Without a birthday the wallpaper shows the year, as it can't show a life.
   const wallMode: Mode = widgetMode === 'life' && !birth ? 'year' : widgetMode;
   const wp = widgetProps(wallMode, now, birth, lifespan);
@@ -65,16 +78,25 @@ export default function WidgetSettings() {
               <Text style={[s.wallBody, { color: c.muted }]}>{wallBody}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityHint="Opens the Android wallpaper screen with Lived selected"
-                onPress={() => {
-                  haptic();
-                  wallpaper.open();
-                }}
-                style={({ pressed }) => [s.wallButton, { backgroundColor: done ? 'transparent' : c.ink, borderColor: c.line }, done && s.wallButtonOn, pressed && { opacity: 0.8 }]}
+                accessibilityState={{ busy, checked: onLock }}
+                disabled={busy}
+                onPress={onLock ? undefined : setLock}
+                style={({ pressed }) => [s.wallButton, { backgroundColor: onLock ? 'transparent' : c.ink, borderColor: c.line }, onLock && s.wallButtonOn, pressed && { opacity: 0.8 }]}
               >
-                {done ? <Check color={c.ink} size={16} /> : null}
-                <Text style={[s.wallButtonText, { color: done ? c.ink : c.bg }]}>{wallButton}</Text>
+                {busy ? <ActivityIndicator color={c.bg} size="small" /> : onLock ? <Check color={c.ink} size={16} /> : null}
+                <Text style={[s.wallButtonText, { color: onLock ? c.ink : c.bg }]}>{busy ? 'Setting…' : onLock ? 'On your Lock Screen' : 'Set on Lock Screen'}</Text>
               </Pressable>
+              {failed ? <Text style={[s.wallError, { color: c.ink }]}>{"Android didn’t accept the wallpaper. Try again, or check that wallpapers aren’t restricted on this phone."}</Text> : null}
+              {!status.home ? (
+                <Pressable accessibilityRole="button" accessibilityHint="Opens the Android wallpaper screen with Lived selected" onPress={() => (haptic(), wallpaper.open())} hitSlop={6}>
+                  <Text style={[s.wallLink, { color: c.ink }]}>Also use on Home Screen</Text>
+                </Pressable>
+              ) : null}
+              {status.lockStill ? (
+                <Pressable accessibilityRole="button" onPress={removeLock} hitSlop={6}>
+                  <Text style={[s.wallLink, { color: c.muted }]}>Remove from Lock Screen</Text>
+                </Pressable>
+              ) : null}
               <View style={s.wallWhere}>
                 <Where on={status.lock} label="Lock Screen" color={c.ink} muted={c.muted} />
                 <Where on={status.home} label="Home Screen" color={c.ink} muted={c.muted} />
@@ -129,7 +151,12 @@ export default function WidgetSettings() {
               <>
                 <Text style={[s.step, { color: c.ink }]}>
                   <Text style={font.semibold}>Lock Screen</Text>
-                  <Text style={{ color: c.muted }}>{'\n'}Tap Set as wallpaper above, then choose Lock screen, or Home and lock screens. Lived stays up to date by itself.</Text>
+                  <Text style={{ color: c.muted }}>{'\n'}Tap Set on Lock Screen above. Lived redraws it every day by itself, even after a restart.</Text>
+                </Text>
+                <View style={[s.stepLine, { backgroundColor: c.line }]} />
+                <Text style={[s.step, { color: c.ink }]}>
+                  <Text style={font.semibold}>Home Screen wallpaper</Text>
+                  <Text style={{ color: c.muted }}>{'\n'}Tap Also use on Home Screen, then choose Home screen. It matches the Lock Screen exactly.</Text>
                 </Text>
                 <View style={[s.stepLine, { backgroundColor: c.line }]} />
               </>
@@ -188,6 +215,17 @@ function WallpaperPreview({ mode, props, time, day }: { mode: Mode; props: Widge
   );
 }
 
+/** "Updated today at 00:01 · next at midnight" */
+function updatedLine(st: WallpaperStatus) {
+  if (!st.lockStill || !st.lockAppliedAt) return 'It updates by itself.';
+  const t = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const applied = new Date(st.lockAppliedAt);
+  const today = new Date().toDateString() === applied.toDateString();
+  const when = today ? `today at ${t(st.lockAppliedAt)}` : applied.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const next = st.lockNextAt ? (new Date(st.lockNextAt).getHours() === 0 ? 'next at midnight' : `next at ${t(st.lockNextAt)}`) : '';
+  return `Updated ${when}${next ? ` · ${next}` : ''}.`;
+}
+
 function Where({ on, label, color, muted }: { on: boolean; label: string; color: string; muted: string }) {
   return (
     <View style={s.whereRow}>
@@ -216,6 +254,8 @@ const s = StyleSheet.create({
   wallButtonOn: { borderWidth: 1 },
   wallButtonText: { fontSize: 15, ...font.semibold },
   wallWhere: { gap: 6, marginTop: 6 },
+  wallLink: { fontSize: 14, marginTop: 4, textDecorationLine: 'underline', ...font.medium },
+  wallError: { fontSize: 13, lineHeight: 18, ...font.regular },
   whereRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   whereDot: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1 },
   whereText: { fontSize: 13, ...font.medium },

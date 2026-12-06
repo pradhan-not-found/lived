@@ -7,8 +7,16 @@ export type WallpaperStatus = {
   supported: boolean;
   /** Lived is the Home Screen wallpaper. */
   home: boolean;
-  /** Lived is the Lock Screen wallpaper (its own, or mirrored from the Home Screen). */
+  /** Lived is on the Lock Screen: the still image, its own live wallpaper, or mirrored from Home. */
   lock: boolean;
+  /** Lived's still Lock Screen image is set and has not been replaced since. */
+  lockStill: boolean;
+  /** ms since epoch the Lock Screen image was last drawn and applied; 0 if never. */
+  lockAppliedAt: number;
+  /** ms since epoch of the next scheduled Lock Screen refresh; 0 if none. */
+  lockNextAt: number;
+  /** Why the last Lock Screen attempt failed, if it did. */
+  lockError: string | null;
   /** Android 14+: the Lock Screen can have its own live wallpaper. */
   separateLock: boolean;
   /** ms since epoch the app last told the wallpaper what to show; 0 if never. */
@@ -26,6 +34,8 @@ type Native = {
   isActive(): boolean;
   status?(): WallpaperStatus;
   open(): boolean;
+  setLockScreen?(): Promise<boolean>;
+  removeLockScreen?(): Promise<void>;
 };
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('LivedWallpaper') : null;
@@ -38,7 +48,19 @@ const safely = <T>(fn: () => T, fallback: T): T => {
   }
 };
 
-const NONE: WallpaperStatus = { supported: false, home: false, lock: false, separateLock: false, configuredAt: 0, engines: 0, lastFrame: null };
+const NONE: WallpaperStatus = {
+  supported: false,
+  home: false,
+  lock: false,
+  lockStill: false,
+  lockAppliedAt: 0,
+  lockNextAt: 0,
+  lockError: null,
+  separateLock: false,
+  configuredAt: 0,
+  engines: 0,
+  lastFrame: null,
+};
 
 export const wallpaper = {
   /** True when this phone can use Lived as a live wallpaper. */
@@ -53,12 +75,29 @@ export const wallpaper = {
       const home = safely(() => native.isActive(), false);
       return { ...NONE, supported: safely(() => native.isSupported(), false), home, lock: home };
     }
-    return safely(() => native.status!(), NONE);
+    return safely(() => ({ ...NONE, ...native.status!() }), NONE);
   },
   /** Tells the wallpaper what to show. Running wallpapers redraw at once. */
   configure: (mode: Mode, birth: string | null, lifespan: number) => {
     if (native) safely(() => native.configure(mode, birth, lifespan), undefined);
   },
-  /** Opens Android's wallpaper preview with Lived selected. */
+  /** Opens Android's wallpaper preview with Lived selected (the live wallpaper, for the Home Screen). */
   open: () => !!native && safely(() => native.open(), false),
+  /** Sets Lived on the Lock Screen directly, on any Android phone. Resolves true on success. */
+  setLock: async () => {
+    if (!native?.setLockScreen) return false;
+    try {
+      return await native.setLockScreen();
+    } catch {
+      return false;
+    }
+  },
+  /** Stops updating the Lock Screen and gives it back to the phone's own wallpaper. */
+  removeLock: async () => {
+    try {
+      await native?.removeLockScreen?.();
+    } catch {
+      // nothing to undo
+    }
+  },
 };

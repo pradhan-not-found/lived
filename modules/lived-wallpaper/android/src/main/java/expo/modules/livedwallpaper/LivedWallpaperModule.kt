@@ -46,6 +46,21 @@ class LivedWallpaperModule : Module() {
 
     Function("configure") { mode: String, birth: String?, lifespan: Int ->
       WallpaperPrefs.save(context, mode, birth, lifespan)
+      // The Lock Screen image is a still picture: redraw it now, off the JS thread.
+      if (LockScreen.enabled(context)) {
+        val app = context.applicationContext
+        Thread { LockScreen.apply(app, "settings") }.start()
+      }
+    }
+
+    /** Draws the dots and sets them as the Lock Screen wallpaper, on any Android phone. */
+    AsyncFunction("setLockScreen") {
+      LockScreen.apply(context, "app")
+    }
+
+    /** Stops updating the Lock Screen and restores the phone's own Lock Screen wallpaper. */
+    AsyncFunction("removeLockScreen") {
+      LockScreen.remove(context)
     }
 
     Function("isSupported") { supported() }
@@ -53,7 +68,7 @@ class LivedWallpaperModule : Module() {
     Function("isActive") {
       val wm = WallpaperManager.getInstance(context)
       val home = onHome(wm)
-      home || onLock(wm, home)
+      home || onLock(wm, home) || LockScreen.isOurs(context)
     }
 
     Function("status") {
@@ -63,7 +78,11 @@ class LivedWallpaperModule : Module() {
       mapOf(
         "supported" to supported(),
         "home" to home,
-        "lock" to onLock(wm, home),
+        "lock" to (onLock(wm, home) || LockScreen.isOurs(context)),
+        "lockStill" to LockScreen.isOurs(context),
+        "lockAppliedAt" to LockScreen.appliedAt(context).toDouble(),
+        "lockNextAt" to LockScreen.nextAt(context).toDouble(),
+        "lockError" to LockScreen.lastError(context),
         "separateLock" to (Build.VERSION.SDK_INT >= 34),
         "configuredAt" to WallpaperPrefs.configuredAt(context).toDouble(),
         "engines" to RenderLog.engines,
