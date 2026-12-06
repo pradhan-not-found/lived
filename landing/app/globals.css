@@ -44,7 +44,8 @@ h1 { font-size: clamp(40px, min(4.3vw, 7.6svh), 68px); line-height: 1.06; white-
 .hs-top span { font-weight: 500; color: rgba(255, 255, 255, 0.92); }
 .hs-grid { position: absolute; left: 50%; top: 53%; transform: translate(-50%, -50%); width: 60%; }
 .hs-grid svg { display: block; width: 100%; height: auto; }
-.hs-grid .live { animation: breathe 2.2s ease-in-out infinite; }
+.hs-halo { animation: halo 2.4s ease-in-out infinite; }
+@keyframes halo { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.95; } }
 .hs-foot { margin-top: calc(22 * var(--u)); text-align: center; font-size: calc(11 * var(--u)); font-weight: 500; color: #6e6e73; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
 .hl-home { position: absolute; left: 50%; bottom: calc(10 * var(--u)); transform: translateX(-50%); width: calc(130 * var(--u)); height: calc(5 * var(--u)); border-radius: 99px; background: #fff; }
 
@@ -118,7 +119,7 @@ h1 { font-size: clamp(40px, min(4.3vw, 7.6svh), 68px); line-height: 1.06; white-
   .dls { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dots .live, .hs-grid .live, .copy > *, .stage { animation: none; }
+  .dots .live, .hs-halo, .copy > *, .stage { animation: none; }
 }
 
 /* Top bar nav */

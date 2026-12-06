@@ -171,17 +171,31 @@ export function HeroPhone() {
           <span>{date}</span>
         </p>
         <div className="hs-grid">
-          <svg viewBox={`0 0 ${cols * pitch} ${rows * pitch}`} aria-hidden="true">
+          <svg viewBox={`0 0 ${cols * pitch} ${rows * pitch}`} aria-hidden="true" overflow="visible">
+            <defs>
+              <filter id="hs-glow" x="-200%" y="-200%" width="500%" height="500%">
+                <feGaussianBlur stdDeviation="2.4" />
+              </filter>
+            </defs>
             {Array.from({ length: p.total }, (_, i) => (
               <circle
                 key={i}
                 cx={(i % cols) * pitch + pitch / 2}
                 cy={Math.floor(i / cols) * pitch + pitch / 2}
                 r={3.3}
-                fill={i < passed ? '#fff' : i === passed ? '#8e8e93' : '#262628'}
-                className={i === passed ? 'live' : undefined}
+                fill={i <= passed ? '#fff' : '#262628'}
               />
             ))}
+            {passed >= 0 && passed < p.total ? (
+              <circle
+                className="hs-halo"
+                cx={(passed % cols) * pitch + pitch / 2}
+                cy={Math.floor(passed / cols) * pitch + pitch / 2}
+                r={5.2}
+                fill="#fff"
+                filter="url(#hs-glow)"
+              />
+            ) : null}
           </svg>
           <p className="hs-foot">{now ? `${p.total - p.passed}d left · ${Math.floor(p.fraction * 100)}%` : ' '}</p>
         </div>

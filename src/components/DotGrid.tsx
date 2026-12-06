@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import type { Mode } from '@/lib/time';
 
 const ACircle = Animated.createAnimatedComponent(Circle);
@@ -69,7 +69,7 @@ export function DotGrid({
   // The live dot breathes between half and full strength.
   const pulse = useSharedValue(1);
   useEffect(() => {
-    pulse.value = withRepeat(withTiming(0.35, { duration: 1100, easing: Easing.inOut(Easing.quad) }), -1, true);
+    pulse.value = withRepeat(withTiming(0.3, { duration: 1200, easing: Easing.inOut(Easing.quad) }), -1, true);
   }, [pulse]);
   const liveProps = useAnimatedProps(() => ({ opacity: pulse.value }));
 
@@ -111,7 +111,20 @@ export function DotGrid({
         <Svg width={box.w} height={box.h} pointerEvents="none">
           <Path d={g.left} fill={rest} />
           <Path d={g.done} fill={ink} />
-          {live ? <ACircle cx={live.x} cy={live.y} r={g.r} fill={ink} animatedProps={liveProps} /> : null}
+          {live ? (
+            <>
+              {/* Today: a solid dot with a soft glow that breathes. */}
+              <Defs>
+                <RadialGradient id="dg-glow" cx="50%" cy="50%" r="50%">
+                  <Stop offset="0" stopColor={ink} stopOpacity={0.55} />
+                  <Stop offset="0.45" stopColor={ink} stopOpacity={0.22} />
+                  <Stop offset="1" stopColor={ink} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <ACircle cx={live.x} cy={live.y} r={g.r * 2.6} fill="url(#dg-glow)" animatedProps={liveProps} />
+              <Circle cx={live.x} cy={live.y} r={g.r} fill={ink} />
+            </>
+          ) : null}
           {hit ? <Circle cx={hit.x} cy={hit.y} r={g.r + Math.max(2, g.pitch * 0.12)} fill="none" stroke={ink} strokeWidth={Math.max(1.5, g.pitch * 0.06)} /> : null}
         </Svg>
       ) : null}
