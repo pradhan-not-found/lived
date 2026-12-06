@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { NotFoundDots } from '@/components/GLEffects';
 
-export const metadata: Metadata = { title: 'Page not found — Lived' };
+export const metadata: Metadata = { title: 'Page not found' };
 
 export default function NotFound() {
   return (

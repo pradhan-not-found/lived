@@ -41,7 +41,7 @@ export function Mark({ size = 28, id = 'm' }: { size?: number; id?: string }) {
 }
 
 /** The top bar shared by every page. */
-export function TopBar({ page }: { page?: 'releases' }) {
+export function TopBar({ page }: { page?: 'releases' | 'faq' }) {
   return (
     <header className="bar">
       <Link href="/" prefetch={false} className="brand">
@@ -49,6 +49,9 @@ export function TopBar({ page }: { page?: 'releases' }) {
         Lived
       </Link>
       <nav className="bar-nav">
+        <Link href="/faq" prefetch={false} className={`bar-link ${page === 'faq' ? 'on' : ''}`}>
+          FAQ
+        </Link>
         <Link href="/releases" prefetch={false} className={`bar-link ${page === 'releases' ? 'on' : ''}`}>
           Releases
         </Link>

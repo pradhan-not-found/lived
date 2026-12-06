@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { Instrument_Sans } from 'next/font/google';
+import { SITE_URL } from '@/components/seo';
 import './globals.css';
 
 const sans = Instrument_Sans({ subsets: ['latin'], axes: ['wdth'], variable: '--font-sans', display: 'swap' });
 
-export const SITE_URL = process.env.SITE_URL ?? 'https://lived.florii.art';
 const TITLE = 'Lived — Every dot is a day you lived';
 const DESCRIPTION =
-  'Lived is a free, minimal Android app that shows your day, month, year and life as dots, with a Home Screen widget. No account, no ads, no tracking.';
+  'Lived is a free, minimalist Android app that shows your day, month, year and life as dots, with a Home Screen widget. No account, no ads, no tracking.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -22,10 +22,14 @@ export const metadata: Metadata = {
     'days left in the year',
     'memento mori app',
     'year progress widget',
-    'Lock Screen widget',
     'Home Screen widget',
     'Android widget',
     'minimal app',
+    'minimal apps',
+    'minimalist app',
+    'minimal Android app',
+    'minimalist widget',
+    'black and white app',
   ],
   category: 'lifestyle',
   alternates: { canonical: '/' },

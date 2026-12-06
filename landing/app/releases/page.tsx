@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { APPLE, TopBar } from '@/components/Brand';
 import { DotField } from '@/components/GLEffects';
+import { breadcrumbs, JsonLd } from '@/components/seo';
 
 export const metadata: Metadata = {
-  title: 'Releases — Lived',
+  title: 'Releases',
   description: 'Every version of Lived, and what changed in each.',
   alternates: { canonical: '/releases/' },
   openGraph: { title: 'Releases — Lived', description: 'Every version of Lived, and what changed in each.', url: '/releases/' },
@@ -70,6 +71,7 @@ export default async function Releases() {
   const latest = releases.find((r) => !r.prerelease);
   return (
     <div className="rel-page">
+      <JsonLd graph={[breadcrumbs([['Lived', '/'], ['Releases', '/releases/']])]} />
       <DotField />
       <TopBar page="releases" />
       <main className="rel">
