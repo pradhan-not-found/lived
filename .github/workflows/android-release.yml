@@ -125,7 +125,7 @@ jobs:
           NOTES=".github/release-notes/${GITHUB_REF_NAME}.md"
           if [ ! -f "$NOTES" ]; then
             NOTES=dist/notes.md
-            echo "Improvements and fixes." > "$NOTES"
+            printf '## Improvements and fixes\n\nThis update makes Lived smoother and more reliable.\n' > "$NOTES"
           fi
           echo "path=$NOTES" >> "$GITHUB_OUTPUT"
 
