@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
 import { Check, UpDown } from '@/components/icons';
@@ -15,36 +15,31 @@ export default function Age() {
   const c = usePalette();
   const { birth, lifespan, set } = useSettings();
   const now = new Date();
-  const [y0, m0, d0] = (birth ?? `${now.getFullYear() - 25}-01-01`).split('-').map(Number);
-  const [year, setYear] = useState(y0);
-  const [month, setMonth] = useState(m0 - 1);
-  const [day, setDay] = useState(d0);
+  // Nothing is filled in until you choose it: no made-up birthday.
+  const saved = birth ? birth.split('-').map(Number) : null;
+  const [year, setYear] = useState<number | null>(saved ? saved[0] : null);
+  const [month, setMonth] = useState<number | null>(saved ? saved[1] - 1 : null);
+  const [day, setDay] = useState<number | null>(saved ? saved[2] : null);
   const [open, setOpen] = useState<Field | null>(null);
 
-  const save = (y: number, m: number, d: number) => {
-    const dd = Math.min(d, daysInMonth(y, m));
-    set({ birth: `${y}-${String(m + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}` });
-  };
-  // Arriving here with no birthday (e.g. from Life): keep the shown default so Life works straight away.
-  useEffect(() => {
-    if (!useSettings.getState().birth) save(year, month, day);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const maxDay = daysInMonth(year, month);
-  const safeDay = Math.min(day, maxDay);
+  const maxDay = daysInMonth(year ?? 2000, month ?? 0);
+  const safeDay = day == null ? null : Math.min(day, maxDay);
   const pick = (f: Field, v: number) => {
     haptic();
-    const next = { y: year, m: month, d: safeDay, [f[0]]: v } as { y: number; m: number; d: number };
+    const next = { y: year, m: month, d: safeDay, [f[0]]: v } as { y: number | null; m: number | null; d: number | null };
     if (f === 'year') setYear(v);
     if (f === 'month') setMonth(v);
     if (f === 'day') setDay(v);
-    save(next.y, next.m, next.d);
+    // Saved only once month, day and year are all chosen.
+    if (next.y != null && next.m != null && next.d != null) {
+      const dd = Math.min(next.d, daysInMonth(next.y, next.m));
+      set({ birth: `${next.y}-${String(next.m + 1).padStart(2, '0')}-${String(dd).padStart(2, '0')}` });
+    }
     setOpen(null);
   };
 
-  const date = new Date(year, month, safeDay);
-  const age = ageOn(date, now);
+  const complete = year != null && month != null && safeDay != null;
+  const age = complete ? ageOn(new Date(year, month, safeDay), now) : 0;
   const left = Math.max(0, lifespan - age);
   const years = Array.from({ length: now.getFullYear() - 1919 }, (_, i) => now.getFullYear() - i);
 
@@ -53,15 +48,25 @@ export default function Age() {
     day: Array.from({ length: maxDay }, (_, i) => ({ value: i + 1, label: String(i + 1) })),
     year: years.map((v) => ({ value: v, label: String(v) })),
   };
-  const current: Record<Field, number> = { month, day: safeDay, year };
+  const current: Record<Field, number | null> = { month, day: safeDay, year };
+  const placeholder: Record<Field, string> = { month: 'Month', day: 'Day', year: 'Year' };
 
   return (
     <Sheet title="My Age" back>
       <View style={[s.summary, { backgroundColor: c.surfaceHigh, borderColor: c.line }]}>
-        <Text style={[s.summaryBig, { color: c.ink }]}>{age} years old</Text>
-        <Text style={[s.summarySub, { color: c.muted }]}>
-          {left} {left === 1 ? 'year' : 'years'} left of a {lifespan}-year lifespan
-        </Text>
+        {complete ? (
+          <>
+            <Text style={[s.summaryBig, { color: c.ink }]}>{age} years old</Text>
+            <Text style={[s.summarySub, { color: c.muted }]}>
+              {left} {left === 1 ? 'year' : 'years'} left of a {lifespan}-year lifespan
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={[s.summaryBig, { color: c.ink }]}>Your birthday</Text>
+            <Text style={[s.summarySub, { color: c.muted }]}>Choose the month, day and year you were born.</Text>
+          </>
+        )}
       </View>
 
       <Text style={[s.label, { color: c.muted }]}>Birthday</Text>
@@ -74,8 +79,8 @@ export default function Age() {
             onPress={() => (haptic(), setOpen(open === f ? null : f))}
             style={[s.field, f === 'month' && { flex: 1.6 }, { backgroundColor: c.surfaceHigh, borderColor: open === f ? c.ink : c.line }]}
           >
-            <Text style={[s.fieldText, { color: c.ink }]} numberOfLines={1}>
-              {options[f].find((o) => o.value === current[f])?.label}
+            <Text style={[s.fieldText, { color: current[f] == null ? c.muted : c.ink }]} numberOfLines={1}>
+              {options[f].find((o) => o.value === current[f])?.label ?? placeholder[f]}
             </Text>
             <UpDown color={c.muted} size={14} />
           </Pressable>

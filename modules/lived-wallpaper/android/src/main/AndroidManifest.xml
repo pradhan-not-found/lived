@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+  <application>
+    <service
+      android:name="expo.modules.livedwallpaper.LivedWallpaperService"
+      android:label="@string/lived_wallpaper_name"
+      android:exported="true"
+      android:permission="android.permission.BIND_WALLPAPER">
+      <intent-filter>
+        <action android:name="android.service.wallpaper.WallpaperService" />
+      </intent-filter>
+      <meta-data android:name="android.service.wallpaper" android:resource="@xml/lived_wallpaper" />
+    </service>
+  </application>
+</manifest>

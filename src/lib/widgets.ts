@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { parseBirth, progress, summaryLine, type Mode } from './time';
+import { wallpaper } from './wallpaper';
 
 /**
  * Pushes a timeline to the Home Screen and Lock Screen widgets, so they stay
@@ -34,6 +35,8 @@ export function widgetProps(mode: Mode, at: Date, birth: string | null, lifespan
 
 export async function syncWidgets(mode: Mode, birth: string | null, lifespan: number) {
   if (Platform.OS === 'web') return;
+  // The Android live wallpaper shows the same view as the widget.
+  wallpaper.configure(mode, birth, lifespan);
   try {
     const { default: widget } = await import('@/widgets/LivedWidget');
     const now = new Date();
