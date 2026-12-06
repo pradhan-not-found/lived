@@ -1,5 +1,4 @@
 import { ANDROID, ANDROID_URL, APPLE, TopBar } from '@/components/Brand';
-import { DotField } from '@/components/GLEffects';
 import { HeroPhone } from '@/components/Live';
 import { app, getReleaseInfo, JsonLd, organization, website } from '@/components/seo';
 
@@ -8,7 +7,6 @@ export default async function Home() {
   return (
     <div className="page">
       <JsonLd graph={[organization, website, app(releases)]} />
-      <DotField />
       <TopBar />
 
       <main className="main">

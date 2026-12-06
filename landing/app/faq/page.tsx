@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { APPLE, TopBar } from '@/components/Brand';
 import { FAQ } from '@/components/faq';
-import { DotField } from '@/components/GLEffects';
 import { APP_ID, breadcrumbs, JsonLd, SITE_URL } from '@/components/seo';
 
 const DESCRIPTION = 'Answers about Lived, the free, minimalist app that shows your day, month, year and life as dots: features, widgets, privacy and how to install it.';
@@ -30,7 +29,6 @@ export default function Faq() {
   return (
     <div className="rel-page">
       <JsonLd graph={[faqPage, breadcrumbs([['Lived', '/'], ['FAQ', '/faq/']])]} />
-      <DotField />
       <TopBar page="faq" />
       <main className="rel">
         <header className="rel-head">

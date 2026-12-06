@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { APPLE, TopBar } from '@/components/Brand';
-import { DotField } from '@/components/GLEffects';
 import { breadcrumbs, JsonLd } from '@/components/seo';
 
 export const metadata: Metadata = {
@@ -68,11 +67,9 @@ function Notes({ body }: { body: string }) {
 
 export default async function Releases() {
   const releases = await getReleases();
-  const latest = releases.find((r) => !r.prerelease);
   return (
     <div className="rel-page">
       <JsonLd graph={[breadcrumbs([['Lived', '/'], ['Releases', '/releases/']])]} />
-      <DotField />
       <TopBar page="releases" />
       <main className="rel">
         <header className="rel-head">
@@ -89,7 +86,6 @@ export default async function Releases() {
                 <div className="rel-row">
                   <span className="rel-version">
                     {r.tag_name.replace(/^v/, '')}
-                    {r === latest ? <span className="tag tag-latest">Latest</span> : null}
                   </span>
                   <time dateTime={r.published_at}>{fmtDate(r.published_at)}</time>
                 </div>
