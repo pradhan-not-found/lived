@@ -3,6 +3,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Linking, Platform } from 'react-native';
 import { create } from 'zustand';
+import { native } from './wallpaper';
 
 /**
  * In-app updates for the Android APK. Lived checks GitHub's latest release, at most every few
@@ -48,12 +49,33 @@ const load = async (): Promise<Saved> => {
 };
 const save = (s: Saved) => AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(() => {});
 
+/** Where an in-app install is: asking permission, downloading, handed to the installer, or failed. */
+export type Phase = 'idle' | 'permission' | 'downloading' | 'installing' | 'error';
+
 /** What the update sheet shows. */
-export const useUpdate = create<{ update: Update | null; visible: boolean; status: 'idle' | 'checking' | 'current' | 'available' | 'offline' }>(() => ({
+export const useUpdate = create<{
+  update: Update | null;
+  visible: boolean;
+  status: 'idle' | 'checking' | 'current' | 'available' | 'offline';
+  phase: Phase;
+  /** 0..1 while downloading */
+  progress: number;
+  error: string | null;
+  /** the downloaded APK, kept so "Install" can be tapped again without downloading again */
+  path: string | null;
+}>(() => ({
   update: null,
   visible: false,
   status: 'idle',
+  phase: 'idle',
+  progress: 0,
+  error: null,
+  path: null,
 }));
+
+/** The exact APK of a version, not "latest", so what installs is what the sheet showed. */
+const apkUrl = (version: string) => `https://github.com/pradhan-not-found/lived/releases/download/v${version}/lived-${version}.apk`;
+const canInstallInApp = () => !!native && typeof native.downloadUpdate === 'function';
 
 /**
  * Looks for a newer version. Quietly, it respects the check interval and "Not now";
@@ -85,7 +107,15 @@ export async function checkForUpdate({ force = false } = {}) {
     return;
   }
   const snoozed = saved.snoozed?.version === latest.version && Date.now() < saved.snoozed.until;
-  useUpdate.setState({ update: latest, status: 'available', visible: force || !snoozed });
+  const prev = useUpdate.getState();
+  // Keep a download in progress, or a finished one, for the same version.
+  const same = prev.update?.version === latest.version;
+  useUpdate.setState({
+    update: latest,
+    status: 'available',
+    visible: prev.visible || force || !snoozed,
+    ...(same ? {} : { phase: 'idle' as Phase, progress: 0, error: null, path: null }),
+  });
 }
 
 /** "Not now": stay quiet about this version for a few days. */
@@ -97,8 +127,57 @@ export async function snoozeUpdate() {
   await save({ ...saved, snoozed: { version: update.version, until: Date.now() + SNOOZE } });
 }
 
-/** "Update now": download the new APK; Android then offers to install it over this one. */
-export function installUpdate() {
-  useUpdate.setState({ visible: false });
-  Linking.openURL(DOWNLOAD_URL).catch(() => {});
+/**
+ * "Update now": downloads the update inside the app, with progress, then opens Android's
+ * installer. Android asks once for permission to let Lived install apps; when the person comes
+ * back from that screen, resumeUpdate() carries on by itself.
+ */
+export async function installUpdate() {
+  const { update, phase } = useUpdate.getState();
+  if (!update || phase === 'downloading') return;
+
+  // Older builds without the native updater: download in the browser instead.
+  if (!canInstallInApp()) {
+    useUpdate.setState({ visible: false });
+    Linking.openURL(apkUrl(update.version)).catch(() => Linking.openURL(DOWNLOAD_URL));
+    return;
+  }
+
+  if (!native!.canInstallUpdates()) {
+    useUpdate.setState({ phase: 'permission', error: null });
+    return;
+  }
+
+  let path = useUpdate.getState().path;
+  if (!path) {
+    useUpdate.setState({ phase: 'downloading', progress: 0, error: null });
+    const sub = native!.addListener('onUpdateProgress', (e) => useUpdate.setState({ progress: e.progress }));
+    try {
+      path = await native!.downloadUpdate(apkUrl(update.version));
+      useUpdate.setState({ path, progress: 1 });
+    } catch (e) {
+      useUpdate.setState({ phase: 'error', error: e instanceof Error ? e.message : 'The download did not finish.' });
+      return;
+    } finally {
+      sub.remove();
+    }
+  }
+
+  try {
+    useUpdate.setState({ phase: 'installing' });
+    await native!.installUpdate(path);
+  } catch (e) {
+    useUpdate.setState({ phase: 'error', error: e instanceof Error ? e.message : 'The installer did not open.', path: null });
+  }
+}
+
+/** Opens Android's "Install unknown apps" screen for Lived. */
+export function allowInstalls() {
+  if (canInstallInApp()) native!.openInstallSettings();
+}
+
+/** Back from the permission screen: carry on if it was granted. */
+export function resumeUpdate() {
+  const { phase } = useUpdate.getState();
+  if (phase === 'permission' && canInstallInApp() && native!.canInstallUpdates()) installUpdate();
 }

@@ -17,3 +17,8 @@ android {
     versionName '1.0.0'
   }
 }
+
+dependencies {
+  // FileProvider, to share the wallpaper image and updates with system screens.
+  implementation "androidx.core:core-ktx:1.17.0"
+}

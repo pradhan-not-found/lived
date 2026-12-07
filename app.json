@@ -2,7 +2,7 @@
   "expo": {
     "name": "Lived",
     "slug": "lived",
-    "version": "1.0.5",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lived",
@@ -21,7 +21,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.lived",
-      "versionCode": 10005
+      "versionCode": 10006
     },
     "web": {
       "output": "single",

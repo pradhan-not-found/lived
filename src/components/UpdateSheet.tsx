@@ -4,7 +4,7 @@ import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/lib/hooks';
 import { font, usePalette } from '@/lib/theme';
-import { checkForUpdate, installedVersion, installUpdate, snoozeUpdate, useUpdate } from '@/lib/update';
+import { allowInstalls, checkForUpdate, installedVersion, installUpdate, resumeUpdate, snoozeUpdate, useUpdate } from '@/lib/update';
 import { Logo } from './Logo';
 import { useSheetColors } from './SettingsUI';
 
@@ -13,13 +13,20 @@ export function UpdateSheet({ ready }: { ready: boolean }) {
   const c = usePalette();
   const k = useSheetColors();
   const insets = useSafeAreaInsets();
-  const { update, visible } = useUpdate();
+  const { update, visible, phase, progress, error } = useUpdate();
+  const busy = phase === 'downloading';
+  // While downloading, closing only hides the sheet; the download carries on.
+  const close = () => (busy ? useUpdate.setState({ visible: false }) : snoozeUpdate());
 
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => checkForUpdate(), 1200);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') checkForUpdate();
+      if (s === 'active') {
+        // Back from Android's "Install unknown apps" screen: carry on if allowed.
+        resumeUpdate();
+        checkForUpdate();
+      }
     });
     return () => {
       clearTimeout(t);
@@ -29,9 +36,9 @@ export function UpdateSheet({ ready }: { ready: boolean }) {
 
   if (!update) return null;
   return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={snoozeUpdate}>
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
       <Animated.View entering={FadeIn.duration(200)} style={[StyleSheet.absoluteFill, s.scrim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={snoozeUpdate} accessibilityLabel="Not now" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={busy ? 'Hide' : 'Not now'} />
       </Animated.View>
       <Animated.View entering={SlideInDown.duration(320)} style={[s.sheet, { backgroundColor: k.sheet, paddingBottom: insets.bottom + 20 }]}>
         <View style={[s.grabber, { backgroundColor: c.line }]} />
@@ -49,17 +56,42 @@ export function UpdateSheet({ ready }: { ready: boolean }) {
             {update.summary}
           </Text>
         ) : null}
-        <Text style={[s.note, { color: c.muted }]}>You have {installedVersion()}. The update installs over it and keeps your settings.</Text>
+        {phase === 'permission' ? (
+          <Text style={[s.note, { color: c.ink }]}>
+            Android asks once before Lived can install its own updates. Turn on Allow from this source, then come back. The update carries on by itself.
+          </Text>
+        ) : phase === 'error' ? (
+          <Text style={[s.note, { color: c.ink }]}>{error ?? 'Something went wrong.'} Check your connection and try again.</Text>
+        ) : phase === 'installing' ? (
+          <Text style={[s.note, { color: c.muted }]}>Finish in Android’s installer. Your settings stay as they are.</Text>
+        ) : (
+          <Text style={[s.note, { color: c.muted }]}>You have {installedVersion()}. The update installs over it and keeps your settings.</Text>
+        )}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => (haptic('light'), installUpdate())}
-          style={({ pressed }) => [s.primary, { backgroundColor: c.ink }, pressed && { opacity: 0.85 }]}
-        >
-          <Text style={[s.primaryText, { color: c.bg }]}>Update now</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => (haptic(), snoozeUpdate())} style={({ pressed }) => [s.secondary, pressed && { opacity: 0.6 }]}>
-          <Text style={[s.secondaryText, { color: c.muted }]}>Not now</Text>
+        {busy ? (
+          <View style={s.progressWrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+            <View style={[s.track, { backgroundColor: c.line }]}>
+              <View style={[s.fill, { backgroundColor: c.ink, width: `${Math.max(3, Math.round(progress * 100))}%` }]} />
+            </View>
+            <Text style={[s.progressText, { color: c.muted }]}>Downloading… {Math.round(progress * 100)}%</Text>
+          </View>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              haptic('light');
+              if (phase === 'permission') allowInstalls();
+              else installUpdate();
+            }}
+            style={({ pressed }) => [s.primary, { backgroundColor: c.ink }, pressed && { opacity: 0.85 }]}
+          >
+            <Text style={[s.primaryText, { color: c.bg }]}>
+              {phase === 'permission' ? 'Allow' : phase === 'error' ? 'Try again' : phase === 'installing' ? 'Install' : 'Update now'}
+            </Text>
+          </Pressable>
+        )}
+        <Pressable accessibilityRole="button" onPress={() => (haptic(), close())} style={({ pressed }) => [s.secondary, pressed && { opacity: 0.6 }]}>
+          <Text style={[s.secondaryText, { color: c.muted }]}>{busy ? 'Hide' : 'Not now'}</Text>
         </Pressable>
       </Animated.View>
     </Modal>
@@ -81,4 +113,8 @@ const s = StyleSheet.create({
   primaryText: { fontSize: 17, ...font.semibold },
   secondary: { height: 50, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   secondaryText: { fontSize: 16, ...font.medium },
+  progressWrap: { marginTop: 26, height: 56, justifyContent: 'center', gap: 10 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  progressText: { fontSize: 14, textAlign: 'center', fontVariant: ['tabular-nums'], ...font.medium },
 });

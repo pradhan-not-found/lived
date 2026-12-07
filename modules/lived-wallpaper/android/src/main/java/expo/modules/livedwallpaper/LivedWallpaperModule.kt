@@ -4,117 +4,128 @@ import android.app.WallpaperManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Lets the app tell the wallpaper what to show, open the system wallpaper picker on it,
- * and find out exactly where it is applied (Home Screen, Lock Screen) and when it last drew.
+ * The app's handle on Lived's wallpaper and in-app updates.
+ *
+ * Wallpaper: Lived hands today's dots to the phone's own "Set wallpaper" screen, reports only
+ * the screens it can verify, and keeps them up to date. See Still.kt.
+ * Updates: download inside the app and open Android's installer. See Updater.kt.
  */
 class LivedWallpaperModule : Module() {
   private val context: Context
     get() = requireNotNull(appContext.reactContext)
 
-  private fun supported() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER)
-
-  private fun ours(info: android.app.WallpaperInfo?) =
-    info != null && info.packageName == context.packageName && info.serviceName == LivedWallpaperService::class.java.name
-
-  /** Is Lived on the Home Screen? */
-  private fun onHome(wm: WallpaperManager) = try { ours(wm.wallpaperInfo) } catch (_: Exception) { false }
-
-  /**
-   * Is Lived on the Lock Screen? With no separate lock wallpaper, the Lock Screen shows the
-   * Home Screen's. A separate live lock wallpaper exists only from Android 14.
-   */
-  private fun onLock(wm: WallpaperManager, home: Boolean): Boolean = try {
-    if (Build.VERSION.SDK_INT >= 34 && ours(wm.getWallpaperInfo(WallpaperManager.FLAG_LOCK))) {
-      true
-    } else {
-      // Negative id: no lock wallpaper of its own, so it mirrors the Home Screen.
-      val separate = wm.getWallpaperId(WallpaperManager.FLAG_LOCK) >= 0
-      if (separate) false else home
+  private fun wallpaperStatus(): Map<String, Any?> {
+    val ctx = context
+    Still.settle(ctx)
+    val owned = Still.owned(ctx)
+    val wm = WallpaperManager.getInstance(ctx)
+    val live = try {
+      wm.wallpaperInfo?.let { it.packageName == ctx.packageName } ?: false
+    } catch (_: Exception) {
+      false
     }
-  } catch (_: Exception) {
-    home
+    return mapOf(
+      "supported" to wm.isWallpaperSupported,
+      "home" to ("home" in owned || live),
+      "lock" to ("lock" in owned),
+      "autoUpdate" to Still.autoUpdate(ctx),
+      "appliedAt" to Still.appliedAt(ctx).toDouble(),
+      "nextAt" to Still.nextAt(ctx).toDouble(),
+      "error" to Still.lastError(ctx),
+      "keepsOwnLockScreen" to Still.isMiui,
+      "android" to Build.VERSION.SDK_INT,
+      "maker" to Build.MANUFACTURER,
+    )
   }
 
   override fun definition() = ModuleDefinition {
     Name("LivedWallpaper")
 
+    Events("onUpdateProgress")
+
+    OnCreate {
+      appContext.reactContext?.let { Still.migrate(it) }
+    }
+
+    // ---- Wallpaper ------------------------------------------------------------------------
+
+    /** What the wallpaper shows. Screens Lived owns are redrawn at once, off the JS thread. */
     Function("configure") { mode: String, birth: String?, lifespan: Int ->
       WallpaperPrefs.save(context, mode, birth, lifespan)
-      // The Lock Screen image is a still picture: redraw it now, off the JS thread.
-      if (LockScreen.enabled(context)) {
-        val app = context.applicationContext
-        Thread { LockScreen.apply(app, "settings") }.start()
-      }
+      val app = context.applicationContext
+      if (Still.owned(app).isNotEmpty()) Thread { Still.refresh(app, "settings") }.start()
     }
 
-    /** Draws the dots and sets them as the Lock Screen wallpaper, on any Android phone. */
-    AsyncFunction("setLockScreen") {
-      LockScreen.apply(context, "app")
+    Function("status") { wallpaperStatus() }
+
+    /** Opens the phone's own "Set wallpaper" screen with today's dots. */
+    Function("setWallpaper") {
+      val activity = appContext.currentActivity ?: return@Function false
+      Still.open(activity)
     }
 
-    /** Stops updating the Lock Screen and restores the phone's own Lock Screen wallpaper. */
-    AsyncFunction("removeLockScreen") {
-      LockScreen.remove(context)
+    /** Redraw now, for the screens Lived owns. */
+    AsyncFunction("refreshWallpaper") {
+      Still.refresh(context, "app")
     }
 
-    Function("isSupported") { supported() }
-
-    Function("isActive") {
-      val wm = WallpaperManager.getInstance(context)
-      val home = onHome(wm)
-      home || onLock(wm, home) || LockScreen.isOurs(context)
+    Function("setAutoUpdate") { on: Boolean ->
+      Still.setAutoUpdate(context, on)
     }
 
-    Function("status") {
-      val wm = WallpaperManager.getInstance(context)
-      val home = onHome(wm)
-      val frame = RenderLog.last
-      mapOf(
-        "supported" to supported(),
-        "home" to home,
-        "lock" to (onLock(wm, home) || LockScreen.isOurs(context)),
-        "lockStill" to LockScreen.isOurs(context),
-        "lockAppliedAt" to LockScreen.appliedAt(context).toDouble(),
-        "lockNextAt" to LockScreen.nextAt(context).toDouble(),
-        "lockError" to LockScreen.lastError(context),
-        "separateLock" to (Build.VERSION.SDK_INT >= 34),
-        "configuredAt" to WallpaperPrefs.configuredAt(context).toDouble(),
-        "engines" to RenderLog.engines,
-        "lastFrame" to frame?.let {
-          mapOf(
-            "at" to it.at.toDouble(),
-            "width" to it.width,
-            "height" to it.height,
-            "mode" to it.mode,
-            "preview" to it.preview,
-          )
-        },
-      )
+    /** Stop updating; the wallpaper stays until changed in the phone's settings. */
+    Function("forgetWallpaper") {
+      Still.forget(context)
     }
 
-    Function("open") {
+    /** The phone's own wallpaper settings, to change or remove any wallpaper. */
+    Function("openWallpaperSettings") {
       val launcher = appContext.currentActivity ?: context
       val flags = if (launcher === context) Intent.FLAG_ACTIVITY_NEW_TASK else 0
-      val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
-        .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, LivedWallpaperService::class.java))
-        .addFlags(flags)
       try {
-        launcher.startActivity(direct)
+        launcher.startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper").addFlags(flags))
         true
       } catch (_: Exception) {
-        try {
-          launcher.startActivity(Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER).addFlags(flags))
-          true
-        } catch (_: Exception) {
-          false
-        }
+        false
       }
+    }
+
+    /** The live wallpaper, for phones whose launcher supports it (kept for older installs). */
+    Function("openLive") {
+      val launcher = appContext.currentActivity ?: context
+      val flags = if (launcher === context) Intent.FLAG_ACTIVITY_NEW_TASK else 0
+      try {
+        launcher.startActivity(
+          Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+            .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, LivedWallpaperService::class.java))
+            .addFlags(flags),
+        )
+        true
+      } catch (_: Exception) {
+        false
+      }
+    }
+
+    // ---- Updates --------------------------------------------------------------------------
+
+    Function("canInstallUpdates") { Updater.canInstall(context) }
+
+    Function("openInstallSettings") { Updater.openInstallSettings(context) }
+
+    /** Downloads the APK at [url]; emits onUpdateProgress { progress: 0..1 }. Resolves the path. */
+    AsyncFunction("downloadUpdate") { url: String ->
+      Updater.download(context, url) { p ->
+        this@LivedWallpaperModule.sendEvent("onUpdateProgress", mapOf("progress" to p))
+      }
+    }
+
+    AsyncFunction("installUpdate") { path: String ->
+      Updater.install(context, path)
     }
   }
 }

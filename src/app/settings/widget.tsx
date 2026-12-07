@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Check } from '@/components/icons';
 import { Group, Row, Sheet, useSheetColors } from '@/components/SettingsUI';
@@ -31,28 +31,15 @@ export default function WidgetSettings() {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && refresh());
     return () => sub.remove();
   }, [canWallpaper, refresh]);
-  // The Lock Screen is the goal; the Home Screen is optional.
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const onLock = status.lock;
-  const setLock = async () => {
+  // Lived claims only the screens it can verify; see modules/lived-wallpaper/.../Still.kt.
+  const anySet = status.home || status.lock;
+  const setWallpaper = () => {
     haptic();
-    setBusy(true);
-    setFailed(false);
-    const ok = await wallpaper.setLock();
-    setBusy(false);
-    setFailed(!ok);
-    if (ok) haptic('light');
-    refresh();
+    if (!wallpaper.set()) setStatus({ ...wallpaper.status(), error: 'No wallpaper app on this phone could take the image.' });
   };
-  const removeLock = async () => {
-    haptic();
-    await wallpaper.removeLock();
-    refresh();
-  };
-  const wallBody = onLock
-    ? `On your Lock Screen. ${updatedLine(status)}`
-    : 'Your dots become your Lock Screen wallpaper and update by themselves every day.';
+  const wallBody = anySet
+    ? `${status.lock && status.home ? 'On your Lock Screen and Home Screen' : status.lock ? 'On your Lock Screen' : 'On your Home Screen'}. ${updatedLine(status)}`
+    : 'Opens your phone’s own wallpaper screen. Choose Lock screen, Home screen or both.';
 
   // Without a birthday the wallpaper shows the year, as it can't show a life.
   const wallMode: Mode = widgetMode === 'life' && !birth ? 'year' : widgetMode;
@@ -74,34 +61,53 @@ export default function WidgetSettings() {
           <View style={[s.wallRow, { backgroundColor: k.group }]}>
             <WallpaperPreview mode={wallMode} props={wp} time={time} day={day} />
             <View style={s.wallSide}>
-              <Text style={[s.wallTitle, { color: c.ink }]}>Your time, on your Lock Screen</Text>
+              <Text style={[s.wallTitle, { color: c.ink }]}>Your dots as your wallpaper</Text>
               <Text style={[s.wallBody, { color: c.muted }]}>{wallBody}</Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ busy, checked: onLock }}
-                disabled={busy}
-                onPress={onLock ? undefined : setLock}
-                style={({ pressed }) => [s.wallButton, { backgroundColor: onLock ? 'transparent' : c.ink, borderColor: c.line }, onLock && s.wallButtonOn, pressed && { opacity: 0.8 }]}
+                accessibilityHint="Opens your phone’s wallpaper screen with today’s dots"
+                onPress={setWallpaper}
+                style={({ pressed }) => [s.wallButton, { backgroundColor: c.ink }, pressed && { opacity: 0.8 }]}
               >
-                {busy ? <ActivityIndicator color={c.bg} size="small" /> : onLock ? <Check color={c.ink} size={16} /> : null}
-                <Text style={[s.wallButtonText, { color: onLock ? c.ink : c.bg }]}>{busy ? 'Setting…' : onLock ? 'On your Lock Screen' : 'Set on Lock Screen'}</Text>
+                <Text style={[s.wallButtonText, { color: c.bg }]}>{anySet ? 'Set again' : 'Set wallpaper'}</Text>
               </Pressable>
-              {failed ? <Text style={[s.wallError, { color: c.ink }]}>{"Android didn’t accept the wallpaper. Try again, or check that wallpapers aren’t restricted on this phone."}</Text> : null}
-              {!status.home ? (
-                <Pressable accessibilityRole="button" accessibilityHint="Opens the Android wallpaper screen with Lived selected" onPress={() => (haptic(), wallpaper.open())} hitSlop={6}>
-                  <Text style={[s.wallLink, { color: c.ink }]}>Also use on Home Screen</Text>
-                </Pressable>
-              ) : null}
-              {status.lockStill ? (
-                <Pressable accessibilityRole="button" onPress={removeLock} hitSlop={6}>
-                  <Text style={[s.wallLink, { color: c.muted }]}>Remove from Lock Screen</Text>
-                </Pressable>
-              ) : null}
               <View style={s.wallWhere}>
                 <Where on={status.lock} label="Lock Screen" color={c.ink} muted={c.muted} />
                 <Where on={status.home} label="Home Screen" color={c.ink} muted={c.muted} />
               </View>
             </View>
+          </View>
+          {status.error ? <Text style={[s.wallNote, { color: c.ink }]}>{status.error}</Text> : null}
+          {status.keepsOwnLockScreen ? (
+            <Text style={[s.wallNote, { color: c.muted }]}>
+              {'Xiaomi phones look after their own Lock Screen. If it doesn’t show the dots, tap Set wallpaper and choose Lock screen; to refresh it, set it again.'}
+            </Text>
+          ) : null}
+          <View style={[s.wallControls, { backgroundColor: k.group }]}>
+            {anySet ? (
+              <View style={s.controlRow}>
+                <View style={s.controlText}>
+                  <Text style={[s.controlTitle, { color: c.ink }]}>Update every day</Text>
+                  <Text style={[s.controlSub, { color: c.muted }]}>Redraws at midnight{widgetMode === 'day' ? ', and every hour in Day view' : ''}.</Text>
+                </View>
+                <Switch
+                  value={status.autoUpdate}
+                  onValueChange={(v) => {
+                    haptic();
+                    wallpaper.setAutoUpdate(v);
+                    refresh();
+                  }}
+                  trackColor={{ true: c.ink, false: c.rest }}
+                  thumbColor={status.autoUpdate ? c.bg : '#FFFFFF'}
+                />
+              </View>
+            ) : null}
+            <Pressable accessibilityRole="button" onPress={() => (haptic(), wallpaper.openSettings())} style={({ pressed }) => [s.controlRow, anySet && s.controlBorder, anySet && { borderTopColor: c.line }, pressed && { opacity: 0.6 }]}>
+              <View style={s.controlText}>
+                <Text style={[s.controlTitle, { color: c.ink }]}>Change or remove</Text>
+                <Text style={[s.controlSub, { color: c.muted }]}>In your phone’s wallpaper settings, any time.</Text>
+              </View>
+            </Pressable>
           </View>
         </>
       ) : null}
@@ -150,14 +156,10 @@ export default function WidgetSettings() {
             {canWallpaper ? (
               <>
                 <Text style={[s.step, { color: c.ink }]}>
-                  <Text style={font.semibold}>Lock Screen</Text>
-                  <Text style={{ color: c.muted }}>{'\n'}Tap Set on Lock Screen above. Lived redraws it every day by itself, even after a restart.</Text>
+                  <Text style={font.semibold}>Wallpaper</Text>
+                  <Text style={{ color: c.muted }}>{'\n'}Tap Set wallpaper above and choose Lock screen, or Home and lock screens. Lived keeps it up to date.</Text>
                 </Text>
-                <View style={[s.stepLine, { backgroundColor: c.line }]} />
-                <Text style={[s.step, { color: c.ink }]}>
-                  <Text style={font.semibold}>Home Screen wallpaper</Text>
-                  <Text style={{ color: c.muted }}>{'\n'}Tap Also use on Home Screen, then choose Home screen. It matches the Lock Screen exactly.</Text>
-                </Text>
+
                 <View style={[s.stepLine, { backgroundColor: c.line }]} />
               </>
             ) : null}
@@ -217,12 +219,12 @@ function WallpaperPreview({ mode, props, time, day }: { mode: Mode; props: Widge
 
 /** "Updated today at 00:01 · next at midnight" */
 function updatedLine(st: WallpaperStatus) {
-  if (!st.lockStill || !st.lockAppliedAt) return 'It updates by itself.';
+  if (!st.appliedAt) return st.autoUpdate ? 'It updates by itself.' : '';
   const t = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const applied = new Date(st.lockAppliedAt);
+  const applied = new Date(st.appliedAt);
   const today = new Date().toDateString() === applied.toDateString();
-  const when = today ? `today at ${t(st.lockAppliedAt)}` : applied.toLocaleDateString([], { day: 'numeric', month: 'short' });
-  const next = st.lockNextAt ? (new Date(st.lockNextAt).getHours() === 0 ? 'next at midnight' : `next at ${t(st.lockNextAt)}`) : '';
+  const when = today ? `today at ${t(st.appliedAt)}` : applied.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const next = st.autoUpdate && st.nextAt ? (new Date(st.nextAt).getHours() === 0 ? 'next at midnight' : `next at ${t(st.nextAt)}`) : '';
   return `Updated ${when}${next ? ` · ${next}` : ''}.`;
 }
 
@@ -254,8 +256,13 @@ const s = StyleSheet.create({
   wallButtonOn: { borderWidth: 1 },
   wallButtonText: { fontSize: 15, ...font.semibold },
   wallWhere: { gap: 6, marginTop: 6 },
-  wallLink: { fontSize: 14, marginTop: 4, textDecorationLine: 'underline', ...font.medium },
-  wallError: { fontSize: 13, lineHeight: 18, ...font.regular },
+  wallNote: { fontSize: 13.5, lineHeight: 19, marginTop: -18, marginBottom: 24, marginHorizontal: 18, ...font.regular },
+  wallControls: { borderRadius: 26, marginTop: -12, marginBottom: 32 },
+  controlRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, minHeight: 64, paddingVertical: 10 },
+  controlBorder: { borderTopWidth: StyleSheet.hairlineWidth },
+  controlText: { flex: 1 },
+  controlTitle: { fontSize: 17, ...font.regular },
+  controlSub: { fontSize: 13, marginTop: 2, ...font.regular },
   whereRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   whereDot: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1 },
   whereText: { fontSize: 13, ...font.medium },
